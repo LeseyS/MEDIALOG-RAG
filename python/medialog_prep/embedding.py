@@ -61,7 +61,9 @@ class Embedder:
 
     @property
     def dimension(self) -> int:
-        reported = _load(self.model, self.device).get_sentence_embedding_dimension()
+        model = _load(self.model, self.device)
+        read = getattr(model, "get_embedding_dimension", model.get_sentence_embedding_dimension)
+        reported = read()
 
         return DEFAULT_DIMENSION if reported is None else int(reported)
 

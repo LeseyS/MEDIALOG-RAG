@@ -1,0 +1,198 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Medialog RAG — сервис эмбеддингов",
+    "description": "Считает векторные представления текста моделью `deepvk/USER-bge-m3`.\n\nТа же модель и та же нормализация, которыми проиндексированы разделы справки,\nпоэтому вектор запроса сравним с векторами документов в Postgres.\n\nВекторы нормализованы: длина каждого равна единице, скалярное произведение\nдвух векторов и есть их косинусная близость.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8081",
+      "description": "локальный запуск, make py-serve"
+    },
+    {
+      "url": "http://localhost:8082",
+      "description": "docker, make embedder-up"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "служебное"
+        ],
+        "summary": "Состояние сервиса",
+        "description": "Отвечает, какая модель загружена и на каком устройстве считается инференс.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/embed": {
+      "post": {
+        "tags": [
+          "эмбеддинги"
+        ],
+        "summary": "Векторы для текстов",
+        "description": "Возвращает по нормализованному вектору на каждый текст, в том же порядке. Пустые строки и превышение лимитов отклоняются.",
+        "operationId": "embed_embed_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmbedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbedResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Суммарный размер текстов превышен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Пустой батч, пустая строка или слишком много текстов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "EmbedRequest": {
+        "properties": {
+          "texts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "minItems": 1,
+            "title": "Texts",
+            "description": "От 1 до 64 непустых строк, суммарно не больше 200000 символов.",
+            "example": [
+              "как настроить требования к сложности пароля",
+              "куда нажать чтобы отменить запись на приём"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "texts"
+        ],
+        "title": "EmbedRequest"
+      },
+      "EmbedResponse": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "Имя модели, которой посчитаны векторы."
+          },
+          "dimension": {
+            "type": "integer",
+            "title": "Dimension",
+            "description": "Размерность вектора."
+          },
+          "vectors": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Vectors",
+            "description": "По одному нормализованному вектору на каждый текст, в том же порядке."
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "dimension",
+          "vectors"
+        ],
+        "title": "EmbedResponse"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponse"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Всегда ok, если сервис отвечает."
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "Имя загруженной модели."
+          },
+          "device": {
+            "type": "string",
+            "title": "Device",
+            "description": "Устройство инференса: cuda, mps или cpu."
+          },
+          "dimension": {
+            "type": "integer",
+            "title": "Dimension",
+            "description": "Размерность вектора."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "model",
+          "device",
+          "dimension"
+        ],
+        "title": "HealthResponse"
+      }
+    }
+  }
+}

@@ -22,7 +22,7 @@ MIGRATE := docker compose run --rm migrate -path=/migrations -database=$(COMPOSE
 .PHONY: help env up down clean logs ps psql psql-rt \
         migrate-up migrate-down migrate-reset migrate-version migrate-force migrate-create \
         build run-server run-search fmt vet test lint tidy check \
-        py-venv py-lint py-test py-check py-inventory py-verify py-keywords py-breadcrumbs py-parse py-images py-chunk py-index py-index-force py-serve embedder-up embedder-down
+        py-venv py-lint py-test py-check py-inventory py-verify py-keywords py-breadcrumbs py-parse py-images py-chunk py-index py-index-force py-serve embedder-up embedder-down py-openapi
 
 help:
 	@echo "Окружение"
@@ -71,6 +71,7 @@ help:
 	@echo "  make py-serve         сервис эмбеддингов локально, порт 8081"
 	@echo "  make embedder-up      сервис эмбеддингов в docker (CPU)"
 	@echo "  make embedder-down    остановить только сервис эмбеддингов"
+	@echo "  make py-openapi       перегенерировать python/openapi.json"
 
 env:
 	@test -f .env && echo ".env уже существует, ничего не делаю" || { cp .env.example .env; echo ".env создан из .env.example"; }
@@ -205,3 +206,6 @@ embedder-up:
 
 embedder-down:
 	docker compose --profile embedder rm -sf embedder
+
+py-openapi:
+	$(PY) -m medialog_prep.service --openapi $(PYTHON_DIR)/openapi.json
