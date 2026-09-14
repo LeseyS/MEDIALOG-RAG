@@ -89,3 +89,19 @@ def test_navigation_markup_does_not_leak(catalog: SourceCatalog) -> None:
 
     assert "Навигация:" not in markdown
     assert "btn_prev_n.gif" not in markdown
+
+
+def test_alt_repeating_filename_is_not_a_caption(catalog: SourceCatalog) -> None:
+    content = convert(catalog, "callcenter_license.htm")
+
+    assert [image.src for image in content.images] == ["yes.png", "no.png"]
+    assert all(not image.alt and not image.caption for image in content.images)
+    assert "[Рисунок: yes.png]" in content.markdown
+    assert "— yes]" not in content.markdown
+
+
+def test_nested_bullet_letter_is_stripped(catalog: SourceCatalog) -> None:
+    markdown = convert(catalog, "admin_concept_access.htm").markdown
+    items = [line for line in markdown.splitlines() if line.lstrip().startswith("- ")]
+
+    assert not any(line.lstrip().startswith("- o") for line in items)

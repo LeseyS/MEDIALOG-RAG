@@ -18,6 +18,7 @@ WARNING_CLASS = "p_Внимание"
 NOTE_CLASS = "p_Примечание"
 CAPTION_SPAN_CLASS = "f_ImageCaption"
 BULLET = "·"
+NESTED_BULLETS = ("o", "§")
 
 MAX_HEADING_LEVEL = 4
 
@@ -97,9 +98,10 @@ def _render_paragraph(paragraph: HtmlElement, state: _State) -> None:
         _emit_images(images, state)
         return
 
-    if text.startswith(BULLET) or (class_name.startswith(LIST_CLASS_PREFIX) and text):
-        indent = "  " if class_name.endswith("2") else ""
-        item = text.lstrip(BULLET).strip()
+    bullet, item = _strip_bullet(text)
+    if bullet or (class_name.startswith(LIST_CLASS_PREFIX) and text):
+        nested = bullet in NESTED_BULLETS or class_name.endswith("2")
+        indent = "  " if nested else ""
         placeholders = [_render_image(image, state) for image in images]
         state.pending_list.append(f"{indent}- {' '.join([item, *placeholders]).strip()}")
         return
@@ -115,6 +117,16 @@ def _render_paragraph(paragraph: HtmlElement, state: _State) -> None:
             state.blocks.append(text)
 
     _emit_images(images, state)
+
+
+def _strip_bullet(text: str) -> tuple[str, str]:
+    if text.startswith(BULLET):
+        return BULLET, text.lstrip(BULLET).strip()
+
+    if text[:1] in NESTED_BULLETS and text[1:2].isupper():
+        return text[0], text[1:].strip()
+
+    return "", text
 
 
 def _emit_images(images: list[HtmlElement], state: _State) -> None:
