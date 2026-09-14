@@ -22,7 +22,7 @@ MIGRATE := docker compose run --rm migrate -path=/migrations -database=$(COMPOSE
 .PHONY: help env up down clean logs ps psql psql-rt \
         migrate-up migrate-down migrate-reset migrate-version migrate-force migrate-create \
         build run-server run-search fmt vet test lint tidy check \
-        py-venv py-lint py-test py-check py-inventory py-verify py-keywords py-breadcrumbs py-parse
+        py-venv py-lint py-test py-check py-inventory py-verify py-keywords py-breadcrumbs py-parse py-images py-chunk py-index py-index-force py-serve embedder-up embedder-down
 
 help:
 	@echo "Окружение"
@@ -64,6 +64,13 @@ help:
 	@echo "  make py-keywords      выгрузка keywords.jsonl"
 	@echo "  make py-breadcrumbs   выгрузка breadcrumbs.jsonl"
 	@echo "  make py-parse         CHM → sections.jsonl"
+	@echo "  make py-images        копирование картинок + images.jsonl"
+	@echo "  make py-chunk         разделы → chunks.jsonl"
+	@echo "  make py-index         эмбеддинги + запись в Postgres"
+	@echo "  make py-index-force   то же, игнорируя content_hash"
+	@echo "  make py-serve         сервис эмбеддингов локально, порт 8081"
+	@echo "  make embedder-up      сервис эмбеддингов в docker (CPU)"
+	@echo "  make embedder-down    остановить только сервис эмбеддингов"
 
 env:
 	@test -f .env && echo ".env уже существует, ничего не делаю" || { cp .env.example .env; echo ".env создан из .env.example"; }
@@ -177,3 +184,24 @@ py-breadcrumbs:
 
 py-parse:
 	$(PY) -m medialog_prep.cli parse
+
+py-images:
+	$(PY) -m medialog_prep.cli images
+
+py-chunk:
+	$(PY) -m medialog_prep.cli chunk
+
+py-index:
+	$(PY) -m medialog_prep.cli index
+
+py-index-force:
+	$(PY) -m medialog_prep.cli index --force
+
+py-serve:
+	$(PY) -m medialog_prep.service
+
+embedder-up:
+	docker compose --profile embedder up -d --build embedder
+
+embedder-down:
+	docker compose --profile embedder rm -sf embedder

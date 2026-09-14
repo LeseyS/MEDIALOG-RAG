@@ -1,9 +1,17 @@
-# Сборка
+# Сборка и артефакты Go
 /bin/
 *.exe
+*.test
+coverage.out
+coverage.html
+*.prof
+*.pprof
 
 # Промежуточные и выходные данные
 /data/
+
+# Кэш моделей, если его монтируют внутрь репозитория
+/models/
 
 # Исходный распакованный CHM — 200 МБ, 6278 файлов.
 # Версионируется вместе с МИС, а не с этим репозиторием.
@@ -12,19 +20,35 @@
 
 # Локальное окружение
 .env
-.env.local
+.env.*
+!.env.example
 config.local.yaml
 
-# Редакторы и ОС
-.idea/
-.vscode/
-.DS_Store
-
-# Python-сайдкар
-python/.venv/
-python/**/__pycache__/
-**/*.pyc
-python/*.egg-info/
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
+
+# Локальные настройки Claude Code
+.claude/settings.local.json
+
+# Редакторы
+.idea/
+.vscode/
+*.swp
+*~
+
+# ОС
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Логи
+*.log

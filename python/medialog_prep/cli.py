@@ -4,17 +4,20 @@ import argparse
 import sys
 from pathlib import Path
 
-from medialog_prep import images, inventory, jsonl, navigation, sections
+from medialog_prep import chunking, images, indexing, inventory, jsonl, navigation, sections, store
 from medialog_prep.chm.keywords import parse_keywords
 from medialog_prep.chm.toc import parse_toc
+from medialog_prep.embedding import Embedder
 from medialog_prep.settings import Settings
 from medialog_prep.source import SourceCatalog
+from medialog_prep.tokenizer import counter
 
 PROCESSED_DIR = "processed"
 KEYWORDS_FILE = "keywords.jsonl"
 BREADCRUMBS_FILE = "breadcrumbs.jsonl"
 SECTIONS_FILE = "sections.jsonl"
 IMAGES_FILE = "images.jsonl"
+CHUNKS_FILE = "chunks.jsonl"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -31,6 +34,9 @@ def main(argv: list[str] | None = None) -> int:
     subparsers.add_parser("breadcrumbs")
     subparsers.add_parser("parse")
     subparsers.add_parser("images")
+    subparsers.add_parser("chunk")
+    index_parser = subparsers.add_parser("index")
+    index_parser.add_argument("--force", action="store_true")
 
     args = parser.parse_args(argv)
 
@@ -65,6 +71,31 @@ def main(argv: list[str] | None = None) -> int:
         built = sections.build(catalog, toc, version, settings.chm_file)
         written = jsonl.write(processed / SECTIONS_FILE, (sections.to_row(s) for s in built))
         print(f"{written} → {processed / SECTIONS_FILE}")
+        return 0
+
+    if args.command == "index":
+        version = catalog.toc_file().path.stem
+        built = sections.build(catalog, toc, version, settings.chm_file)
+        embedder = Embedder.from_env()
+        print(f"модель {embedder.model} на {embedder.device}, размерность {embedder.dimension}")
+
+        with store.connect() as conn:
+            stats = indexing.index(
+                conn, built, embedder, counter(), chunking.Config(), force=args.force
+            )
+        print(stats.render())
+        return 0
+
+    if args.command == "chunk":
+        version = catalog.toc_file().path.stem
+        built = sections.build(catalog, toc, version, settings.chm_file)
+        chunks = list(chunking.chunk_all(built, counter(), chunking.Config()))
+
+        written = jsonl.write(processed / CHUNKS_FILE, (chunking.to_row(c) for c in chunks))
+        sizes = sorted(chunk.tokens for chunk in chunks)
+        median = sizes[len(sizes) // 2] if sizes else 0
+        print(f"чанков {written}, медиана {median} токенов, максимум {max(sizes, default=0)}")
+        print(f"{written} → {processed / CHUNKS_FILE}")
         return 0
 
     if args.command == "images":
