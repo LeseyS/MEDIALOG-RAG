@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+   <title>Настройка печати налогов в чеках</title>
+   <meta name="generator" content="Help & Manual">
+   <meta name="keywords" content="">
+   <meta name="description" content="Настройка печати налогов в чеках">
+   <meta http-equiv="Content-Type" content="text/html; charset=Windows-1251">
+
+   <!-- This line forces IE8 into IE7 mode, safer until IE8 is better known -->
+   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+
+   <link type="text/css" href="default.css" rel="stylesheet">
+   <link type="text/css" href="custom.css" rel="stylesheet">
+   <script type="text/javascript" src="nsh.js"></script>
+
+<script type="text/javascript">   
+// Toggle Toggler 
+
+var toggleCount=false;
+var switchState;
+
+function toggleToggles() {
+
+    if (!toggleCount) {
+     toggleCount = true;
+     HMToggleExpandAll(true);
+     switchState = true;
+     }
+   
+     else if (switchState) {
+        HMToggleExpandAll(false);
+        switchState = false;
+        }
+        
+     else  {
+        HMToggleExpandAll(true);
+        switchState = true;
+        } 
+    }
+</script>
+   
+<!-- non-scrolling headers for CHM and browser-based help, local styles-->
+<style TYPE="text/css" media="screen"> 
+   body {    
+      margin:0; 
+      padding:0; 
+      overflow: auto; 
+      background: #FFFFFF; 
+   } 
+   #idheader { 
+      width:100%; 
+      height:auto; 
+      padding: 0; 
+      margin: 0; 
+} 
+    #idheaderbg  {
+    background: #6F6F6F; 
+}
+
+   #callout-table, #overview-table {display:block; position:relative; top:0; left:0;}
+   #callout-icon {display:block; position:absolute; top:-11px; left:-11px;}
+   #callout-icon-flag {display:block; position:absolute; top:-11px; left:-8px;}
+   #callout-table a {text-decoration: none; color: blue;}
+   #callout-table a:visited {text-decoration: none; color: blue;}
+   #overview-table a {text-decoration: none; color: black;}
+   #overview-table a:visited {text-decoration: none; color: black;}
+   #callout-table a:hover, #overview-table a:hover {text-decoration: underline;}
+   </style>
+   
+<style TYPE="text/css" MEDIA="print">
+<!--
+/* Hide navigation links and add space between header
+     and text in the printed version. Not valid for eBooks. */
+#idnav { display:none;	 }
+.topichead { padding: 5px 5px 20px 5px; }
+-->
+</style>   
+
+   <script type="text/javascript" src="jquery.js"></script>
+   <script type="text/javascript" src="helpman_settings.js"></script>
+   <script type="text/javascript" src="helpman_topicinit.js"></script>
+
+
+</head>
+<body>
+<!--ZOOMSTOP-->
+
+
+
+<div id="idcontent"><div id="innerdiv"> 
+<!--ZOOMRESTART-->
+<p class="p_Основнойтекст" style="text-indent: 0; padding-left: 0.2083in; margin-left: 0.3958in;"><span class="f_Основнойтекст" style="display:inline-block;width:0.2083in;margin-left:-0.2083in">1.</span><span class="f_Основнойтекст">В справочнике налогов (пункт меню </span><span class="f_Основнойтекст" style="font-weight: bold;">Услуги / Справочники</span><span class="f_Основнойтекст">, справочник <a href="mediafin_gloss_taxes.htm" class="topiclink">Налоги</a>) создать возможные налоги (рис.</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;"> </span><span class="f_Основнойтекст"><a href="mediafin_kassa_taxes.htm#fig88c974ab" class="topiclink">18.7</a>).</span><br>
+<span class="f_Основнойтекст">Поле-выборка </span><span class="f_Основнойтекст" style="font-weight: bold;">Налоговая группа (номер ряда) в таблице налогов ККМ</span><span class="f_Основнойтекст"> задает соответствие налога одной из налоговых групп в ККМ. </span><span class="f_Основнойтекст">Если соответствие было заполнено некорректно, то при оплате/возврате/отчете выдается окно контроля </span><span class="f_Основнойтекст" style="font-weight: bold;">процента</span><span class="f_Основнойтекст"> налога (рис.</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;"> </span><span class="f_Основнойтекст"><a href="mediafin_kassa_taxes.htm#fig417716ad" class="topiclink">18.8</a>)</span><span class="f_Основнойтекст">.</span><span class="f_Списокобычный" style="background-color: #ffffff;">&nbsp;</span><span class="f_Основнойтекст">Если у налога соответствие не задано, то он не будет учитываться при оплате через ККМ.</span></p>
+<div class="p_ImageCaption" style="margin: 0.1250in 0 0.1250in 0;"><div style="margin:0 auto 0 auto;width:4.7188in"><img id="fig88c974ab" alt="Рисунок 18.7. Налоги" title="Рисунок 18.7. Налоги" style="width:4.7188in;height:5.2708in;border:none" src="mediafin_4_09.png"/><p style="text-align:center"><span class="f_ImageCaption">Рисунок 18.7. Налоги</span></p></div></div>
+<div class="p_ImageCaption" style="margin: 0.1250in 0 0.1250in 0;"><div style="margin:0 auto 0 auto;width:6.2917in"><img id="fig417716ad" alt="Рисунок 18.8. Контроль настроек процента НДС" title="Рисунок 18.8. Контроль настроек процента НДС" style="width:6.2917in;height:1.3542in;border:none" src="mediafin_4_23.png"/><p style="text-align:center"><span class="f_ImageCaption">Рисунок 18.8. Контроль настроек процента НДС</span></p></div></div>
+<p class="p_Списокобычный" style="text-indent: 0; padding-left: 0.2083in; margin-left: 0.5000in;"><span class="f_Списокобычный" style="display:inline-block;width:0.2083in;margin-left:-0.2083in">2.</span><span class="f_Списокобычный">В параметрах модулей (</span><span class="f_Списокобычный" style="font-weight: bold;">Настройка / Параметры модулей</span><span class="f_Списокобычный">, вкладка </span><span class="f_Списокобычный" style="font-weight: bold;">АРМ кассира</span><span class="f_Списокобычный">) установить флажок </span><span class="f_Списокобычный" style="font-weight: bold;">Использовать учет налогов ККМ</span><span class="f_Списокобычный">, если для учета НДС должен использоваться ККМ. Если при этом выставлена опция </span><span class="f_Списокобычный" style="font-weight: bold;">Отображать способ оплаты НДС</span><span class="f_Списокобычный">, то НДС будет печататься в чеке средствами ККМ. Если при этом установлен флажок </span><span class="f_Списокобычный" style="font-weight: bold;">Проверять НДС при оплате</span><span class="f_Списокобычный">, то при оплате сравнивается </span><span class="f_Списокобычный" style="text-decoration: underline;">значения</span><span class="f_Списокобычный"> НДС в ККМ и в МИС МЕДИАЛОГ, и если они не совпадают, то выдается предупреждение (</span><span class="f_Списокобычный2">данная настройка </span><span class="f_Списокобычный2">игнорируется</span><span class="f_Списокобычный2">, </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;"> если в меню</span><span class="f_Основнойтекст"> </span><span class="f_Основнойтекст" style="font-weight: bold;">Пользователь / Личные настройки</span><span class="f_Основнойтекст">, раздел </span><span class="f_Основнойтекст" style="font-weight: bold;">ККМ</span><span class="f_Основнойтекст"> включен параметр </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold;">Онлайн касса</span><span class="f_Списокобычный">). </span><br>
+<span class="f_Списокобычный">При выключенной опции </span><span class="f_Списокобычный" style="font-weight: bold;">Использовать учет налогов ККМ</span><span class="f_Списокобычный"> НДС печатается средствами МИС МЕДИАЛОГ.</span></p>
+<!--ZOOMSTOP-->
+</div></div>
+ 
+</body>
+</html>

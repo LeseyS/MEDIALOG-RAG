@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+   <title>Роли</title>
+   <meta name="generator" content="Help & Manual">
+   <meta name="keywords" content="права доступа,права доступа роли,роли">
+   <meta name="description" content="Роли">
+   <meta http-equiv="Content-Type" content="text/html; charset=Windows-1251">
+
+   <!-- This line forces IE8 into IE7 mode, safer until IE8 is better known -->
+   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+
+   <link type="text/css" href="default.css" rel="stylesheet">
+   <link type="text/css" href="custom.css" rel="stylesheet">
+   <script type="text/javascript" src="nsh.js"></script>
+
+<script type="text/javascript">   
+// Toggle Toggler 
+
+var toggleCount=false;
+var switchState;
+
+function toggleToggles() {
+
+    if (!toggleCount) {
+     toggleCount = true;
+     HMToggleExpandAll(true);
+     switchState = true;
+     }
+   
+     else if (switchState) {
+        HMToggleExpandAll(false);
+        switchState = false;
+        }
+        
+     else  {
+        HMToggleExpandAll(true);
+        switchState = true;
+        } 
+    }
+</script>
+   
+<!-- non-scrolling headers for CHM and browser-based help, local styles-->
+<style TYPE="text/css" media="screen"> 
+   body {    
+      margin:0; 
+      padding:0; 
+      overflow: auto; 
+      background: #FFFFFF; 
+   } 
+   #idheader { 
+      width:100%; 
+      height:auto; 
+      padding: 0; 
+      margin: 0; 
+} 
+    #idheaderbg  {
+    background: #6F6F6F; 
+}
+
+   #callout-table, #overview-table {display:block; position:relative; top:0; left:0;}
+   #callout-icon {display:block; position:absolute; top:-11px; left:-11px;}
+   #callout-icon-flag {display:block; position:absolute; top:-11px; left:-8px;}
+   #callout-table a {text-decoration: none; color: blue;}
+   #callout-table a:visited {text-decoration: none; color: blue;}
+   #overview-table a {text-decoration: none; color: black;}
+   #overview-table a:visited {text-decoration: none; color: black;}
+   #callout-table a:hover, #overview-table a:hover {text-decoration: underline;}
+   </style>
+   
+<style TYPE="text/css" MEDIA="print">
+<!--
+/* Hide navigation links and add space between header
+     and text in the printed version. Not valid for eBooks. */
+#idnav { display:none;	 }
+.topichead { padding: 5px 5px 20px 5px; }
+-->
+</style>   
+
+   <script type="text/javascript" src="jquery.js"></script>
+   <script type="text/javascript" src="helpman_settings.js"></script>
+   <script type="text/javascript" src="helpman_topicinit.js"></script>
+
+
+</head>
+<body>
+<!--ZOOMSTOP-->
+
+<div id="idheader">
+<div id="idheaderbg">
+<table width="100%" border="0" cellspacing="0" cellpadding="0" 
+       style="margin: 0px; background: url(header_bg.jpg);">
+
+  <tr valign="bottom">
+    <td align="left" valign="bottom" class="topichead">
+   <p class="crumbs" id="idnav"><b>Навигация:</b>&nbsp;
+   
+   <a href="administration.htm">АДМИНИСТРИРОВАНИЕ МИС МЕДИАЛОГ</a> &gt; <a href="admin_user_access.htm">ПОЛЬЗОВАТЕЛИ МИС МЕДИАЛОГ</a> &gt; <a href="admin_access_rights_and_users.htm">Основные настройки пользователей МИС МЕДИАЛОГ</a>&nbsp;&gt;</p>
+   <p class="p_Заголовок2"><span class="f_Заголовок2">Роли</span></p>
+
+    </td>
+    <td align="right" width="120" valign="middle" class="topichead" id="idnav">
+    
+     <a href="admin_access_rights_and_users.htm"
+        onmouseover="document.images.prev.src='btn_prev_h.gif'" 
+        onmouseout="document.images.prev.src='btn_prev_n.gif'"
+        ><img name=prev src="btn_prev_n.gif" border=0 alt="Предыдущая страница"
+        ></a><a href="admin_access_rights_and_users.htm"
+        onmouseover="document.images.main.src='btn_home_h.gif'" 
+        onmouseout="document.images.main.src='btn_home_n.gif'"><img name=main src="btn_home_n.gif" border=0 alt="Вернуться в начало главы"
+        ></a><a href="access_rights_and_users_user.htm"
+        onmouseover="document.images.next.src='btn_next_h.gif'" 
+        onmouseout="document.images.next.src='btn_next_n.gif'"><img name=next src="btn_next_n.gif" border=0 alt="Следующая страница"
+        ></a>
+    </td>
+  </tr>
+  <tr><td colspan="2" style="height: 3px; background: url(header_bg_shadow.gif)"></td></tr>
+</table>
+</div>
+
+<!-- The following code displays Expand All/Collapse All links  below the header in topics containing toggles -->
+  
+
+</div>  
+
+
+
+<div id="idcontent"><div id="innerdiv"> 
+<!--ZOOMRESTART-->
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">При первоначальной настройке МИС МЕДИАЛОГ необходимо определить </span><span class="f_Основнойтекст" style="font-style: italic;">роли</span><span class="f_Основнойтекст"> – права доступа различного уровня для пользователей системы. Доступ к настройке ролей осуществляется с помощью пункта меню</span><span class="f_Основнойтекстжирный"> Настройка / Список пользователей и права доступа</span><span class="f_Основнойтекстжирный">,</span><span class="f_Основнойтекстжирный" style="font-weight: normal;"> раздел </span><span class="f_Основнойтекстжирный">Роли</span><span class="f_Основнойтекстжирный" style="font-weight: normal;">.</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">При создании или редактировании роли открывается соответствующее окно (</span><span class="f_Основнойтекстжирный" style="font-weight: normal;">рис. <a href="access_rights_and_users_roles.htm#role_edit" class="topiclink">10.3</a>), в котором</span><span class="f_Основнойтекст"> перечисляются права, и для каждого из них необходимо определить уровень доступа. Подробнее значение каждого права приведено в разделе &quot;<a href="admin_access_rights.htm" class="topiclink">Права доступа пользователей МИС МЕДИАЛОГ</a>&quot;. Кроме того, для роли выбирается </span><span class="f_Основнойтекст" style="font-style: italic;">профиль пользователя</span><span class="f_Основнойтекст"> (вид рабочего стола, набор постоянно доступных экранных форм, настройки поточного ввода и т.д).</span></p>
+<p class="p_ImageCaption" style="margin: 0.1250in 0 0.1250in 0;"><a name="administration_pic03" class="hmanchor"></a></p>
+<div class="p_ImageCaption" style="margin: 0.1250in 0 0.1250in 0;"><div style="margin:0 auto 0 auto;width:8.3750in"><img id="role_edit" alt=" Рисунок 10.3. Редактирование роли" title=" Рисунок 10.3. Редактирование роли" style="width:8.3750in;height:3.4479in;border:none" src="admin_users_03.png"/><p style="text-align:center"><span class="f_ImageCaption"><br>Рисунок 10.3. Редактирование роли</span></p></div></div>
+<p class="p_Основнойтекст" style="page-break-after: avoid; margin: 0 0 0.0625in 0;"><a name="anch_levels" class="hmanchor"></a><span class="f_Заголовок4безнумераoeии">Определение уровней значений прав</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">Начиная с версии</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;"> МИС МЕДИАЛОГ 8.10.5, механизм хранения </span><span class="f_Основнойтекст">структуры прав ролей и пользователей перенесен в таблицу системных параметров RT_PARAMS. <a href="admin_funcparams_levels.htm" class="topiclink">Уровень</a> системного параметра, на котором настроено текущее значение соответствующего права, отображается в столбце </span><span class="f_Основнойтекст" style="font-weight: bold;">Уровень значения</span><span class="f_Основнойтекст">. По умолчанию для прав роли устанавливается один из общих уровней вида &quot;Все пользователи...&quot;: для системы (код PMT_SYS), региона/сети ЛПУ (код CORE_SYS) или основной организации (код DEF_ORG_SYS). </span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">Для текущей роли значение любого права можно изменить, установив значение, отличное от значения &quot;по умолчанию&quot;, заданного на соответствующем общем уровне параметра. Тогда право </span><span class="f_Основнойтекст">помечается символом в виде небольшой синей стрелки в начале соответствующей строки.</span><span class="f_Основнойтекст"> При сохранении сделанных настроек создастся новое значение параметра на уровне типа &quot;Роль...&quot; для текущей роли (в том же подразделе уровней, что и общий уровень, заданный для значения &quot;по умолчанию&quot;, т.е: для системы (код PMT_ROLE), региона/сети ЛПУ (код CORE_ROLE) или основной организации (код DEF_ORG)).</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">При выполнении аналогичных настроек прав для <a href="access_rights_and_users_user.htm" class="topiclink">пользователей</a> или <a href="access_rights_and_users_typicalusers.htm" class="topiclink">типовых пользователей</a> за значение права &quot;по умолчанию&quot;, в зависимости от настроек в привязанной к пользователю (типовому пользователю) роли, будет выбран уровень значения параметра с максимальным приоритетом из имеющихся: либо общий уровень параметра (если в роли значение &quot;по умолчанию&quot; не изменялось), либо уровень роли (если в роли значение параметра &quot;по умолчанию&quot; было изменено). Если для пользователя (типового пользователя) поменять указанное значение &quot;по умолчанию&quot; – право будет помечено &quot;синей стрелочкой&quot;, а при сохранения будет создано новое значение параметра. Следует обратить внимание, что при изменении значений прав и пользователей, и типовых пользователей уровень новых значений будет &quot;Пользователь&quot;.</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст" style="font-weight: bold;">Примечание</span><span class="f_Основнойтекст" style="font-style: italic;">. </span><span class="f_Основнойтекст">Если в работе используются плагины платформы APPS, при настройке пользователей следует также учитывать, что при передачи в плагины данных пользователей (в первую очередь при запуске плагина под каким-то пользователем) не учитываются значения прав типовых пользователей, связанных со <a href="access_rights_and_users_user_stuff.htm" class="topiclink">штатными единицами</a> пользователя, вне зависимости от значения опции </span><span class="f_Основнойтекст" style="font-weight: bold;">Перекрывать права типового пользователя</span><span class="f_Основнойтекст">. Т.е., если предполагается работа с плагинами APPS, настройки прав необходимо осуществлять на уровне роли или пользователя.</span></p>
+<p class="p_Основнойтекст" style="page-break-after: avoid; margin: 0.1250in 0 0.0625in 0;"><span class="f_Заголовок4безнумераoeии">Перекрытие прав пользователей</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">Можно также посмотреть, для каких пользователей, связанных с текущей ролью, права &quot;по умолчанию&quot; были переопределены на уровне пользователя.</span></p>
+<div style="text-align: justify; text-indent: 0.3958in; padding: 0 0 0 0; margin: 0.0313in 0 0 0;"><table style="border:none; border-spacing:0;">
+<tr>
+<td style="vertical-align:top; width:0.3125in; padding:0; border:none"><p class="p_Кнопка"><img alt="763" style="margin:0 auto 0 auto;width:0.2500in;height:0.2500in;border:none" src="763.png"/></p>
+</td>
+<td style="vertical-align:top; padding:0; border:none"><p class="p_Текстсчертойaeлятаблиoeы" style="border-top: none; border-right: none; border-bottom: none;"><span class="f_Текстсчертойaeлятаблиoeы">Сделать это можно с помощью кнопки </span><span class="f_Текстсчертойaeлятаблиoeы" style="font-weight: bold;">Список пользователей и перекрытых прав</span><span class="f_Текстсчертойaeлятаблиoeы">, в меню которой можно выбрать пункты </span><span class="f_Текстсчертойaeлятаблиoeы" style="font-weight: bold;">По всем правам</span><span class="f_Текстсчертойaeлятаблиoeы"> или </span><span class="f_Текстсчертойaeлятаблиoeы" style="font-weight: bold;">По выбранной ветке</span><span class="f_Текстсчертойaeлятаблиoeы"> </span><span class="f_Основнойтекст">(при простом нажатии кнопки выбирается пункт </span><span class="f_Текстсчертойaeлятаблиoeы" style="font-weight: bold;">По всем правам</span><span class="f_Основнойтекст">).</span></p>
+</td>
+</tr>
+</table>
+</div>
+<p class="p_Основнойтекст" style="margin: 0.0313in 0 0.0313in 0;"><span class="f_Основнойтекст">При выборе любого из двух пунктов меню кнопки открывается окно &quot;Список пользователей и перекрытых прав&quot; со списком прав (всех прав роли или прав в текущей ветке), переопределённых на пользовательском уровне у пользователей с текущей ролью (рис. <a href="access_rights_and_users_roles.htm#pravo_users" class="topiclink">10.4</a>).</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст" style="font-weight: bold;">Примечание.</span><span class="f_Основнойтекст"> При нажатии аналогичной кнопки в настройках прав <a href="access_rights_and_users_user.htm" class="topiclink">пользователя</a> в открывшемся окне будут представлены только права соответствующего пользователя.</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">При необходимости любое представленное в списке право можно просмотреть или изменить: при нажатии стандартных кнопок просмотра и редактирования открывается окно-редактор значения системного параметра, актуального в данный момент для пользователя, также </span><span class="f_Текстсчертойaeлятаблиoeы" style="font-weight: bold;"><a href="access_rights_and_users_roles.htm#anch_red" class="topiclink">кнопкой Расширенный редактор</a></span><span class="f_Основнойтекст"> можно открыть </span><span class="f_Текстсчертойaeлятаблиoeы">окно редактирования самого </span><span class="f_Основнойтекст"><a href="admin_funcparams.htm" class="topiclink">системного параметра</a></span><span class="f_Текстсчертойaeлятаблиoeы">. </span><span class="f_Основнойтекст">При нажатии стандартной кнопки удаления удаляется значение системного параметра, актуальное в данный момент для пользователя, значение права при этом возвращая к значению &quot;по умолчанию&quot;.</span></p>
+<div class="p_ImageCaption" style="margin: 0.1250in 0 0.1250in 0;"><div style="margin:0 auto 0 auto;width:8.3646in"><img id="pravo_users" alt=" Рисунок 10.4. Список пользователей и перекрытых прав" title=" Рисунок 10.4. Список пользователей и перекрытых прав" style="width:8.3646in;height:2.3333in;border:none" src="admin_users_53.png"/><p style="text-align:center"><span class="f_ImageCaption"><br>Рисунок 10.4. Список пользователей и перекрытых прав</span></p></div></div>
+<div style="text-align: justify; text-indent: 0.3958in; padding: 0 0 0 0; margin: 0.0313in 0 0 0;"><table style="border:none; border-spacing:0;">
+<tr>
+<td style="vertical-align:top; width:0.3125in; padding:0; border:none"><p class="p_Кнопка"><img alt="689" style="margin:0 auto 0 auto;width:0.2500in;height:0.2500in;border:none" src="689.png"/></p>
+</td>
+<td style="vertical-align:top; padding:0; border:none"><p class="p_Текстсчертойaeлятаблиoeы" style="border-top: none; border-right: none; border-bottom: none;"><span class="f_Текстсчертойaeлятаблиoeы">Вернуть для права значение </span><span class="f_Текстсчертойaeлятаблиoeы" style="font-weight: bold;">по умолчанию</span><span class="f_Текстсчертойaeлятаблиoeы"> можно с помощью соответствующей кнопки. При нажатии кнопки открывается меню, где можно выбрать для чего будет применено действие: </span><span class="f_Текстсчертойaeлятаблиoeы" style="font-weight: bold;">для выбранного права</span><span class="f_Текстсчертойaeлятаблиoeы"> или </span><span class="f_Текстсчертойaeлятаблиoeы" style="font-weight: bold;">для выбранной ветки</span><span class="f_Текстсчертойaeлятаблиoeы"> прав</span><span class="f_Основнойтекст">. При этом созданный ранее уровень значения параметра типа &quot;Роль...&quot; (&quot;Пользователь&quot; или &quot;Типовой пользователь...&quot;, при работе в соответствующих окнах) будет удален.</span></p>
+</td>
+</tr>
+</table>
+</div>
+<p class="p_Основнойвертикалueныеотступы"><span class="f_Основнойвертикалueныеотступы" style="font-weight: bold;">Примечание</span><span class="f_Основнойвертикалueныеотступы" style="font-style: italic;">.</span><span class="f_Основнойвертикалueныеотступы"> </span><span class="f_Основнойвертикалueныеотступы">При изменении значения права на значение &quot;по умолчанию&quot; вручную, без кнопки, уровень, соответствующий роли (пользователю, типовому пользователю) удален не будет – изменится его значение.</span></p>
+<p class="p_Заголовок4безнумераoeии" style="page-break-after: avoid;"><a name="anch_red" class="hmanchor"></a><span class="f_Заголовок4безнумераoeии">Редактирование прав через редактор системных параметров</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0625in 0;"><span class="f_Текстсчертойaeлятаблиoeы">При необходимости, связанный с правом параметр можно открыть на просмотр и редактирование непосредственно.</span></p>
+<div style="text-align: justify; text-indent: 0.3958in; padding: 0 0 0 0; margin: 0.0313in 0 0 0;"><table style="border:none; border-spacing:0;">
+<tr>
+<td style="vertical-align:top; width:0.3125in; padding:0; border:none"><p class="p_Кнопка"><img alt="641" style="margin:0 auto 0 auto;width:0.2500in;height:0.2500in;border:none" src="641.png"/></p>
+</td>
+<td style="vertical-align:top; padding:0; border:none"><p class="p_Текстсчертойaeлятаблиoeы" style="border-top: none; border-right: none; border-bottom: none;"><span class="f_Текстсчертойaeлятаблиoeы">Для этого необходимо нажать кнопку </span><span class="f_Текстсчертойaeлятаблиoeы" style="font-weight: bold;">Расширенный редактор</span><span class="f_Текстсчертойaeлятаблиoeы">, в результате чего открывается стандартное окно редактирования </span><span class="f_Основнойтекст"><a href="admin_funcparams.htm" class="topiclink">системного параметра</a></span><span class="f_Текстсчертойaeлятаблиoeы">. Видимость данной кнопки настраивается в</span><span class="f_Основнойтекст"> <a href="admin_funcparams.htm" class="topiclink">системном параметре</a> </span><span class="f_Основнойтекст" style="font-weight: bold;">SYS_ROLE_RT_EDITOR</span><span class="f_Основнойтекст"> (пункт меню </span><span class="f_Основнойтекст" style="font-weight: bold;">Настройки / Системные параметры</span><span class="f_Основнойтекст">).</span></p>
+</td>
+</tr>
+</table>
+</div>
+<p class="p_Основнойтекст" style="margin: 0.0625in 0 0 0;"><span class="f_Основнойтекст">В окне редактирования системного параметра, связанного с правом, можно удалить какой-либо уровень (кроме общих уровней), также можно добавить любой новый уровень, в том числе не используемые при редактировании прав через окно-редактор роли (например, &quot;Отделение&quot; или &quot;Устройство&quot;). После закрытия окна-редактора параметра, значение текущего права и информация об уровне обновятся: будет отображаться значение для уровня параметра с максимальным приоритетом. </span><span class="f_Основнойтекст">Подробнее см. в разделе <a href="access_rights_and_users_editor.htm" class="topiclink">Расширенный редактор прав</a>.</span></p>
+<p class="p_Заголовок4безнумераoeии"><span class="f_Заголовок4безнумераoeии">Получение списка прав ролей</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">П</span><span class="f_Основнойвертикалueныеотступы">осле выполнения <a href="access_rights_and_users_rtparams.htm" class="topiclink">переноса прав пользователей в структуру системных параметров</a> для получения списка прав ролей необходимо </span><span class="f_Основнойтекст">пользоваться <a href="admin_funcparams_function.htm" class="topiclink">функциями для работы с системными параметрами</a>.</span></p>
+<p class="p_Основнойвертикалueныеотступы" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойвертикалueныеотступы" style="font-weight: bold;">Примечание</span><span class="f_Основнойвертикалueныеотступы" style="font-style: italic;">.</span><span class="f_Основнойтекст"> Ранее в системе для выгрузки прав ролей была предусмотрена кнопка </span><span class="f_Текстсчертойaeлятаблиoeы" style="font-weight: bold;">Выгрузка прав</span><span class="f_Текстсчертойaeлятаблиoeы"> на инструментальной панели окна </span><span class="f_Текстсчертойaeлятаблиoeы" style="font-weight: bold;">Права доступа</span><span class="f_Текстсчертойaeлятаблиoeы">, в настоящий момент она недоступна.</span></p>
+
+<!--ZOOMSTOP-->
+</div></div>
+<script type="text/javascript"> 
+<!-- 
+var lastSlashPos = document.URL.lastIndexOf("/") >
+document.URL.lastIndexOf("\\") ? document.URL.lastIndexOf("/") :
+document.URL.lastIndexOf("\\");
+if( document.URL.substring( lastSlashPos + 1, lastSlashPos + 4
+).toLowerCase() != "~hh" )
+{
+    nsrInit();
+}
+--> 
+</script> 
+</body>
+</html>

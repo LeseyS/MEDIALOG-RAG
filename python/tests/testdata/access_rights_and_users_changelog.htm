@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+   <title>Протоколирование изменений</title>
+   <meta name="generator" content="Help & Manual">
+   <meta name="keywords" content="пользователи,пользователи протоколирование изменений,протоколирование изменений">
+   <meta name="description" content="Протоколирование изменений">
+   <meta http-equiv="Content-Type" content="text/html; charset=Windows-1251">
+
+   <!-- This line forces IE8 into IE7 mode, safer until IE8 is better known -->
+   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+
+   <link type="text/css" href="default.css" rel="stylesheet">
+   <link type="text/css" href="custom.css" rel="stylesheet">
+   <script type="text/javascript" src="nsh.js"></script>
+
+<script type="text/javascript">   
+// Toggle Toggler 
+
+var toggleCount=false;
+var switchState;
+
+function toggleToggles() {
+
+    if (!toggleCount) {
+     toggleCount = true;
+     HMToggleExpandAll(true);
+     switchState = true;
+     }
+   
+     else if (switchState) {
+        HMToggleExpandAll(false);
+        switchState = false;
+        }
+        
+     else  {
+        HMToggleExpandAll(true);
+        switchState = true;
+        } 
+    }
+</script>
+   
+<!-- non-scrolling headers for CHM and browser-based help, local styles-->
+<style TYPE="text/css" media="screen"> 
+   body {    
+      margin:0; 
+      padding:0; 
+      overflow: auto; 
+      background: #FFFFFF; 
+   } 
+   #idheader { 
+      width:100%; 
+      height:auto; 
+      padding: 0; 
+      margin: 0; 
+} 
+    #idheaderbg  {
+    background: #6F6F6F; 
+}
+
+   #callout-table, #overview-table {display:block; position:relative; top:0; left:0;}
+   #callout-icon {display:block; position:absolute; top:-11px; left:-11px;}
+   #callout-icon-flag {display:block; position:absolute; top:-11px; left:-8px;}
+   #callout-table a {text-decoration: none; color: blue;}
+   #callout-table a:visited {text-decoration: none; color: blue;}
+   #overview-table a {text-decoration: none; color: black;}
+   #overview-table a:visited {text-decoration: none; color: black;}
+   #callout-table a:hover, #overview-table a:hover {text-decoration: underline;}
+   </style>
+   
+<style TYPE="text/css" MEDIA="print">
+<!--
+/* Hide navigation links and add space between header
+     and text in the printed version. Not valid for eBooks. */
+#idnav { display:none;	 }
+.topichead { padding: 5px 5px 20px 5px; }
+-->
+</style>   
+
+   <script type="text/javascript" src="jquery.js"></script>
+   <script type="text/javascript" src="helpman_settings.js"></script>
+   <script type="text/javascript" src="helpman_topicinit.js"></script>
+
+
+</head>
+<body>
+<!--ZOOMSTOP-->
+
+<div id="idheader">
+<div id="idheaderbg">
+<table width="100%" border="0" cellspacing="0" cellpadding="0" 
+       style="margin: 0px; background: url(header_bg.jpg);">
+
+  <tr valign="bottom">
+    <td align="left" valign="bottom" class="topichead">
+   <p class="crumbs" id="idnav"><b>Навигация:</b>&nbsp;
+   
+   <a href="administration.htm">АДМИНИСТРИРОВАНИЕ МИС МЕДИАЛОГ</a> &gt; <a href="admin_user_access.htm">ПОЛЬЗОВАТЕЛИ МИС МЕДИАЛОГ</a> &gt; <a href="admin_access_rights_and_users.htm">Основные настройки пользователей МИС МЕДИАЛОГ</a>&nbsp;&gt;</p>
+   <p class="p_Заголовок2"><span class="f_Заголовок2">Протоколирование изменений</span></p>
+
+    </td>
+    <td align="right" width="120" valign="middle" class="topichead" id="idnav">
+    
+     <a href="access_rights_and_users_comprights.htm"
+        onmouseover="document.images.prev.src='btn_prev_h.gif'" 
+        onmouseout="document.images.prev.src='btn_prev_n.gif'"
+        ><img name=prev src="btn_prev_n.gif" border=0 alt="Предыдущая страница"
+        ></a><a href="admin_access_rights_and_users.htm"
+        onmouseover="document.images.main.src='btn_home_h.gif'" 
+        onmouseout="document.images.main.src='btn_home_n.gif'"><img name=main src="btn_home_n.gif" border=0 alt="Вернуться в начало главы"
+        ></a><a href="access_rights_and_users_actionlog.htm"
+        onmouseover="document.images.next.src='btn_next_h.gif'" 
+        onmouseout="document.images.next.src='btn_next_n.gif'"><img name=next src="btn_next_n.gif" border=0 alt="Следующая страница"
+        ></a>
+    </td>
+  </tr>
+  <tr><td colspan="2" style="height: 3px; background: url(header_bg_shadow.gif)"></td></tr>
+</table>
+</div>
+
+<!-- The following code displays Expand All/Collapse All links  below the header in topics containing toggles -->
+  
+
+</div>  
+
+
+
+<div id="idcontent"><div id="innerdiv"> 
+<!--ZOOMRESTART-->
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">В каждой таблице системы МЕДИАЛОГ имеются поля, в которых фиксируются пользователь, создавший записи, и дата создания, а также пользователь, сделавший последнее изменение записи, и дата последнего изменения записи. Это, соответственно, поля KRN_CREATE_USER_ID, KRN_CREATE_DATE, KRN_MODIFY_USER_ID и KRN_MODIFY_DATE. В качестве пользователя в этих полях фиксируется ID пользователя (MEDECINS_ID).</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойвертикалueныеотступы">Кроме того, в системе поддерживается протоколирование редактирования и удаления данных в таблицах. Для этого в меню </span><span class="f_Основнойтекстжирный">Настройка / Список пользователей и права доступа</span><span class="f_Основнойвертикалueныеотступы"> в разделе </span><span class="f_Основнойтекстжирный">Протоколирование изменений</span><span class="f_Основнойвертикалueныеотступы"> необходимо отметить таблицы, которые будут протоколироваться (рис. <a href="access_rights_and_users_changelog.htm#log_tables" class="topiclink">10.44</a>).</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">Протоколирование изменений в таблицах без первичного ключа или с не целочисленным первичным ключом недоступно.</span></p>
+<div class="p_ImageCaption" style="margin: 0.1250in 0 0.1250in 0;"><div style="margin:0 auto 0 auto;width:6.7708in"><img id="log_tables" alt=" Рисунок 10.44. Протоколирование изменений: выбор таблиц" title=" Рисунок 10.44. Протоколирование изменений: выбор таблиц" style="width:6.7708in;height:2.8125in;border:none" src="admin_users_26.png"/><p style="text-align:center"><span class="f_ImageCaption"><br>Рисунок 10.44. Протоколирование изменений: выбор таблиц</span></p></div></div>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">Для регистрации данных о вносимых в таблицы МЕДИАЛОГ изменениях предназначены следующие системные таблицы: </span><span class="f_Основнойтекстжирный">KRN_SYS_TRACE</span><span class="f_Основнойтекстжирный" style="font-weight: normal;">,</span><span class="f_Основнойтекстжирный"> KRN_SYS_TRACE_LOG</span><span class="f_Основнойтекстжирный" style="font-weight: normal;"> и </span><span class="f_Основнойтекстжирный">KRN_SYS_DELETE_TRACE</span><span class="f_Основнойтекстжирный" style="font-weight: normal;">, а также, начиная с версии МЕДИАЛОГ 8.10.3 – </span><span class="f_Основнойтекстжирный">KRN_SYS_TRACE</span><span class="f_Основнойтекст" style="font-weight: bold;">_REALTIME</span><span class="f_Основнойтекстжирный" style="font-weight: normal;">,</span><span class="f_Основнойтекстжирный"> KRN_SYS_TRACE_LOG</span><span class="f_Основнойтекст" style="font-weight: bold;">_REALTIME</span><span class="f_Основнойтекст"> и </span><span class="f_Основнойтекстжирный">KRN_SYS_DELETE_TRACE</span><span class="f_Основнойтекст" style="font-weight: bold;">_REALTIME</span><span class="f_Основнойтекстжирный" style="font-weight: normal;">. Отличием таблиц первой группы является наличие кластерного индекса (и, соответственно, кластерного первичного ключа), они удобны для хранения и поиска в них данных, но запись в них в режиме реального времени может создавать большую нагрузку на сервер. Таблицы группы </span><span class="f_Основнойтекст" style="font-weight: bold;">_REALTIME</span><span class="f_Основнойтекст" style="font-weight: bold;"> </span><span class="f_Основнойтекстжирный" style="font-weight: normal;">имеют обычные первичные ключи, поэтому протоколирование изменений в таблицах МИС МЕДИАЛОГ в режиме реального времени осуществляется именно в них.</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекстжирный" style="font-weight: normal;">В дальнейшем данные из них могут быть перенесены в таблицы первой группы, либо в отдельную базу данных.</span></p>
+<p class="p_Основнойтекст"><span class="f_Основнойтекст" style="font-weight: bold;">Примечание</span><span class="f_Основнойтекст" style="font-style: italic;">.</span><span class="f_Основнойтекст"> Следует иметь ввиду, что для таблицы </span><span class="f_Основнойтекст" style="font-weight: bold;">PL_GRID_INTERVALS</span><span class="f_Основнойтекст"> ведется </span><span class="f_Основнойтекст">протоколирование только тех действий, которые пользователи выполнили вручную (например, через пункт меню расписания </span><span class="f_Основнойтекст" style="font-weight: bold;">Назначить кабинет на выбранный день</span><span class="f_Основнойтекст">). При внесении данных в таблицу автоматически при выполнении соответствующего Job-а эти изменения не протоколируются.</span></p>
+<p class="p_Заголовок4безнумераoeии"><span class="f_Заголовок4безнумераoeии">Протоколирование сведений об изменениях</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">При каждом изменении протоколируемых таблиц соответствующие сведения вносятся в таблицы. </span><span class="f_Основнойтекстжирный">KRN_SYS_TRACE</span><span class="f_Основнойтекст" style="font-weight: bold;">_REALTIME</span><span class="f_Основнойтекстжирный" style="font-weight: normal;"> и</span><span class="f_Основнойтекстжирный"> KRN_SYS_TRACE_LOG</span><span class="f_Основнойтекст" style="font-weight: bold;">_REALTIME</span><span class="f_Основнойтекст">: сведения о пользователе, сделавшем изменение в протоколируемой таблице, дате и времени изменения, типе действия, прежнем и новом значении измененного поля в таблице. </span></p>
+<p class="p_Основнойтекст"><span class="f_Основнойтекст">В таблице </span><span class="f_Основнойтекстжирный">KRN_SYS_TRACE</span><span class="f_Основнойтекст"> (</span><span class="f_Основнойтекстжирный">KRN_SYS_TRACE</span><span class="f_Основнойтекст" style="font-weight: bold;">_REALTIME</span><span class="f_Основнойтекст">) протоколируются следующие сведения:</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">TABLE_NAME</span><span class="f_Списокобычный"> – внутреннее имя таблицы, в которой было сделано изменение (удаление).</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">REC_ID</span><span class="f_Списокобычный"> – ID записи, в которой было сделано изменение (удаление)</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">USER_ID</span><span class="f_Списокобычный"> – логин пользователя, сделавшего изменение (ID SQL-логина).</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">DATE_CHANGE</span><span class="f_Списокобычный"> – дата изменения (удаления) записи.</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">ACTION</span><span class="f_Списокобычный"> – тип действия, u – update (изменение), d – delete (удаление).</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">HOST_NAME</span><span class="f_Списокобычный"> – имя компьютера, с которого сделано изменение (удаление).</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">EXTERNAL_USER_ID</span><span class="f_Списокобычный"> – пользователь,сделавший изменение (</span><span class="f_Основнойтекст">ID пользователя в системе МЕДИАЛОГ </span><span class="f_Основнойтекст">(</span><span class="f_Основнойтекстжирный" style="font-weight: normal;">MEDESINS_ID))</span><span class="f_Списокобычный">.</span></p>
+<p class="p_Основнойтекст" style="margin: 0.0313in 0 0 0;"><span class="f_Основнойтекст">В таблице </span><span class="f_Основнойтекстжирный">KRN_SYS_TRACE_LOG</span><span class="f_Основнойтекст"> (</span><span class="f_Основнойтекст" style="font-weight: bold;">KRN_SYS_TRACE_LOG_REALTIME</span><span class="f_Основнойтекст">) помимо вышеперечисленных полей присутствует поле </span><span class="f_Основнойтекстжирный">LOG</span><span class="f_Основнойтекст">, в котором в текстовом виде собрана вся информация о модификации записи, а также поле </span><span class="f_Основнойтекст" style="font-weight: bold;">LOG_DATA</span><span class="f_Основнойтекст">, содержащее значение поля LOG в зашифрованном виде.</span></p>
+<p class="p_Заголовок4безнумераoeии"><span class="f_Заголовок4безнумераoeии">Протоколирование сведений об удаленных записях</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">Информация об удаленных записях фиксируется в таблицу </span><span class="f_Основнойтекстжирный">KRN_SYS_DELETE_TRACE</span><span class="f_Основнойтекст" style="font-weight: bold;">_REALTIME</span><span class="f_Основнойтекст">.</span></p>
+<p class="p_Основнойтекст"><span class="f_Основнойтекст">В таблице </span><span class="f_Основнойтекстжирный">KRN_SYS_DELETE_TRACE</span><span class="f_Основнойтекст"> (</span><span class="f_Основнойтекстжирный">KRN_SYS_DELETE_TRACE</span><span class="f_Основнойтекст" style="font-weight: bold;">_REALTIME</span><span class="f_Основнойтекст">) можно увидеть следующее:</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">TABLE_NAME</span><span class="f_Списокобычный"> – имя таблицы, из которой удалена запись.</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">REC_ID</span><span class="f_Списокобычный"> – ID удаленной записи.</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">DBUSER_ID</span><span class="f_Списокобычный"> – логин пользователя, сделавшего изменение (ID SQL-логина).</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">EXTERNAL_USER_ID</span><span class="f_Списокобычный"> – пользователь, удаливший запись (</span><span class="f_Основнойтекст">ID пользователя в системе МЕДИАЛОГ </span><span class="f_Основнойтекст">(</span><span class="f_Основнойтекстжирный" style="font-weight: normal;">MEDESINS_ID))</span><span class="f_Списокобычный">.</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">DATE_DELETE</span><span class="f_Списокобычный"> – дата удаления.</span></p>
+<p class="p_Списокобычный"><span class="f_Списокобычный" style="font-weight: bold;">HOST_NAME</span><span class="f_Списокобычный"> – имя компьютера, с которого произведено удаление.</span></p>
+<p class="p_Заголовок4безнумераoeии"><span class="f_Заголовок4безнумераoeии">Перенос логов из _REALTIME таблиц</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">Для переноса данных из _REALTIME таблиц в соответствующие им таблицы постоянного хранения предусмотрены процедуры: </span><span class="f_Основнойтекст" style="font-weight: bold;">spArchiveTracesLog</span><span class="f_Основнойтекст">, </span><span class="f_Основнойтекст" style="font-weight: bold;">spArchiveTraces </span><span class="f_Основнойтекст">и </span><span class="f_Основнойтекст" style="font-weight: bold;">spArchiveDeleteTraces</span><span class="f_Основнойтекст">. Каждая из процедур имеет один параметр &lt;</span><span class="f_Основнойтекст" style="font-style: italic;">кол-во строк&gt;</span><span class="f_Основнойтекст">, и предназначена для перемещение указанного количества строк из одной из </span><span class="f_Основнойтекст" style="font-style: italic;">&lt;таблица&gt;_REALTIME</span><span class="f_Основнойтекст"> в идентичную </span><span class="f_Основнойтекст" style="font-style: italic;">&lt;таблица&gt;</span><span class="f_Основнойтекст"> (строки в таблицах _REALTIME берутся с начала таблицы по порядку, определяемому первичным ключом). После переноса строки в _REALTIME таблицах удаляются. </span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">В МИС МЕДИАЛОГ не предусмотрена процедура автоматического переноса данных из _REALTIME таблиц в таблицы долговременного хранения или внешнюю базу данных. Это связано с тем, что такая процедура создает дополнительную нагрузку на СУБД. Эксплуатирующая организация должна самостоятельно принять решение о механизме переноса (например, задание для SQL-Агента или PMTJobService; вызов хранимых процедур переноса данных из пользовательского интерфейса МИС МЕДИАЛОГ не осуществляется), периодичности (например, с 01:00 до 06:00) и объеме порций переносимых данных (значение параметра хранимых процедур).</span></p>
+<p class="p_Основнойтекст" style="margin: 0 0 0.0313in 0;"><span class="f_Основнойтекст">Для эксплуатирующих организаций, &nbsp;которые практикуют долговременное хранение логов, рекомендуется преобразовать штатные хранимые процедуры (или реализовать собственные) таким образом, чтобы из _REALTIME таблиц данные сразу переносились во внешнюю базу данных, а не в таблицы долговременного хранения).</span></p>
+<p class="p_Заголовок4безнумераoeии"><span class="f_Заголовок4безнумераoeии">Примеры логов</span></p>
+<p style="text-align: justify; margin: 0 0 0 0.4063in;"><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold;">Пример</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;"> лога из таблицы </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold;">KRN_SYS_TRACE_LOG</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;"> для действия UPDATE</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold;">:</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0.0625in 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">UserID = 68 DateTime = 24/01/2004 10:38:15 Action = UPDATE </span><br>
+<span class="f_Коaeвнесколueкострок">PATIENT_ARRIVEE_OLD = False PATIENT_ARRIVEE_NEW = True</span><br>
+<span class="f_Коaeвнесколueкострок">MODIFY_DATE_TIME_OLD = &nbsp;MODIFY_DATE_TIME_NEW = 24/01/2004 10:34:32 MEDECINS_MODIFY_ID_OLD = &nbsp;MEDECINS_MODIFY_ID_NEW = 1369</span></p>
+<p class="p_Основнойтекст"><span class="f_Основнойтекст">Из вышеприведенного лога можно увидеть, что пользователем с номером логина </span><span class="f_Основнойтекстжирный">68 24/01/2004</span><span class="f_Основнойтекст"> в </span><span class="f_Основнойтекстжирный">10:38:15</span><span class="f_Основнойтекст"> была произведена модификация строки № </span><span class="f_Основнойтекстжирный">126459</span><span class="f_Основнойтекст"> в таблице </span><span class="f_Основнойтекстжирный">PLANNING</span><span class="f_Основнойтекст"> (Записи в расписании). При этом были сделаны следующие изменения: поле </span><span class="f_Основнойтекстжирный">PATIENT_ARRIVEE</span><span class="f_Основнойтекст"> (Пациент пришел) изменено с положения </span><span class="f_Основнойтекстжирный">false</span><span class="f_Основнойтекст"> на </span><span class="f_Основнойтекстжирный">true</span><span class="f_Основнойтекст">, поле </span><span class="f_Основнойтекстжирный">MODIFY_DATE_TIME</span><span class="f_Основнойтекст"> (дата и время редактирования записи) изменилось на </span><span class="f_Основнойтекстжирный">24/01/2004 10:34:32</span><span class="f_Основнойтекст">, а поле </span><span class="f_Основнойтекстжирный">MEDECINS_MODIFY_ID</span><span class="f_Основнойтекст"> (Пользователь, изменивший запись) изменилось на значение </span><span class="f_Основнойтекстжирный">1369</span><span class="f_Основнойтекст">.</span></p>
+<p style="text-align: justify; margin: 0.0313in 0 0 0.3958in;"><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold;">Пример</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;"> лога из таблицы </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold;">KRN_SYS_TRACE_LOG</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;"> для действия DELETE</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold;">:</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0.0625in 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">UserID=15 &nbsp;DateTime=20/01/2004 14:46:38 &nbsp;Action=DELETE &nbsp;PLANNING_ID=129502 &nbsp;PL_SUBJ_ID=1343 &nbsp;DATE_CONS=05/01/2004 &nbsp;HEURE=1430 &nbsp;DUREE=30 &nbsp;</span><br>
+<span class="f_Коaeвнесколueкострок">PATIENTS_ID=140620 &nbsp;NOM=ИВАНОВА &nbsp;PRENOM=Наталья &nbsp;MOTIF=&quot;&quot; &nbsp;</span><br>
+<span class="f_Коaeвнесколueкострок">COMMENTAIRE= &nbsp;COLOR=65535 &nbsp;FONT=-2147483640 &nbsp;DUREE_TEXT=3</span></p>
+<p class="p_Основнойтекст"><span class="f_Основнойтекст">В этом случае пользователем с номером логина </span><span class="f_Основнойтекстжирный">15 20/01/2004</span><span class="f_Основнойтекст"> в </span><span class="f_Основнойтекстжирный">14:46:38</span><span class="f_Основнойтекст"> было удалена запись пациента «ИВАНОВА Наталья» с PATIENTS_ID=140620. Запись была в расписании с ID= 1343 на 05/01/2004 в 14:30 продолжительностью 30 минут.</span></p>
+<p class="p_Основнойтекст"><span class="f_Основнойтекст">Просматривать протокол изменений можно с помощью утилиты </span><span class="f_Основнойтекстжирный">SQL Query Analyzer</span><span class="f_Основнойтекст">. Узнать ID пользователей SQL-сервера поможет процедура sp_helpuser, которая выполняется в SQL Query Analyzer.</span></p>
+<p class="p_Основнойтекст"><span class="f_Основнойтекст">Пример скрипта для поиска записей по таблице </span><span class="f_Основнойтекстжирный">KRN_SYS_TRACE_LOG</span><span class="f_Основнойтекст">:</span></p>
+<p class="p_Списокобычный"><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold; color: #000080;">SELECT</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #000080;"> </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #808080;">*</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #000080;"> </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold; color: #000080;">FROM</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #000080;"> </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;">KRN_SYS_TRACE_LOG</span></p>
+<p class="p_Списокобычный2"><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold; color: #000080;">WHERE</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #000080;"> </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;">TABLE_NAME</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #000080;">=</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #ff0000;">'PLANNING'</span></p>
+<p class="p_Списокобычный2"><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold; color: #808080;">AND</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #000080;"> </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;">DATE_CHANGE</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #000080;"> </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold; color: #808080;">BETWEEN</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #000080;"> </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #ff0000;">'2004-01-19 08:00'</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #000080;"> </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #808080;">AND</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #000080;"> </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #ff0000;">'2004-01-20 20:00'</span></p>
+<p class="p_Списокобычный2"><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold; color: #808080;">AND</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #000080;"> </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;">ACTION</span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #000080;"> = </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; color: #ff0000;">'D'</span></p>
+<p class="p_Основнойтекст"><span class="f_Основнойтекст">Этот скрипт позволяет найти все удаленные записи из таблицы PLANNING за период между 2004-01-19 08:00 и 2004-01-20 20:00.</span></p>
+<p class="p_Заголовок4безнумераoeии"><span class="f_Заголовок4безнумераoeии">Очистка лога</span></p>
+<p class="p_Основнойтекст"><span class="f_Основнойтекст">Следующий скрипт используется для очистки таблиц протоколирования</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">declare @NumDays int</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">/**********************************************************/</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">/*установка &nbsp;числа дней от текущей даты до даты, по которую будут удаляться записи */</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">set @NumDays = 100</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">/**********************************************************/</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">alter table KRN_SYS_TRACE_LOG DISABLE TRIGGER ALL</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">alter table KRN_SYS_TRACE DISABLE TRIGGER ALL</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">alter table KRN_SYS_DELETE_TRACE DISABLE TRIGGER ALL</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">&nbsp;</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">delete from KRN_SYS_TRACE_LOG where DateDiff(d,DATE_CHANGE,GetDate())&gt;= @NumDays</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">delete from KRN_SYS_TRACE where DateDiff(d,DATE_CHANGE,GetDate()) &gt;= @NumDays</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">delete from KRN_SYS_DELETE_TRACE where DateDiff(d,DATE_DELETE,GetDate())&gt;=@NumDays</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">&nbsp;</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">alter table KRN_SYS_TRACE_LOG ENABLE TRIGGER ALL</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">alter table KRN_SYS_TRACE ENABLE TRIGGER ALL</span></p>
+<p class="p_Коaeвнесколueкострок" style="margin: 0 0 0.0625in 0.4688in;"><span class="f_Коaeвнесколueкострок">alter table KRN_SYS_DELETE_TRACE ENABLE TRIGGER ALL</span></p>
+
+<!--ZOOMSTOP-->
+</div></div>
+<script type="text/javascript"> 
+<!-- 
+var lastSlashPos = document.URL.lastIndexOf("/") >
+document.URL.lastIndexOf("\\") ? document.URL.lastIndexOf("/") :
+document.URL.lastIndexOf("\\");
+if( document.URL.substring( lastSlashPos + 1, lastSlashPos + 4
+).toLowerCase() != "~hh" )
+{
+    nsrInit();
+}
+--> 
+</script> 
+</body>
+</html>

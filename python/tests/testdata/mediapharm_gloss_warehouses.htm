@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+   <title>Склады</title>
+   <meta name="generator" content="Help & Manual">
+   <meta name="keywords" content="аптека (модуль),аптека (модуль) склады,склады">
+   <meta name="description" content="Склады">
+   <meta http-equiv="Content-Type" content="text/html; charset=Windows-1251">
+
+   <!-- This line forces IE8 into IE7 mode, safer until IE8 is better known -->
+   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+
+   <link type="text/css" href="default.css" rel="stylesheet">
+   <link type="text/css" href="custom.css" rel="stylesheet">
+   <script type="text/javascript" src="nsh.js"></script>
+
+<script type="text/javascript">   
+// Toggle Toggler 
+
+var toggleCount=false;
+var switchState;
+
+function toggleToggles() {
+
+    if (!toggleCount) {
+     toggleCount = true;
+     HMToggleExpandAll(true);
+     switchState = true;
+     }
+   
+     else if (switchState) {
+        HMToggleExpandAll(false);
+        switchState = false;
+        }
+        
+     else  {
+        HMToggleExpandAll(true);
+        switchState = true;
+        } 
+    }
+</script>
+   
+<!-- non-scrolling headers for CHM and browser-based help, local styles-->
+<style TYPE="text/css" media="screen"> 
+   body {    
+      margin:0; 
+      padding:0; 
+      overflow: auto; 
+      background: #FFFFFF; 
+   } 
+   #idheader { 
+      width:100%; 
+      height:auto; 
+      padding: 0; 
+      margin: 0; 
+} 
+    #idheaderbg  {
+    background: #6F6F6F; 
+}
+
+   #callout-table, #overview-table {display:block; position:relative; top:0; left:0;}
+   #callout-icon {display:block; position:absolute; top:-11px; left:-11px;}
+   #callout-icon-flag {display:block; position:absolute; top:-11px; left:-8px;}
+   #callout-table a {text-decoration: none; color: blue;}
+   #callout-table a:visited {text-decoration: none; color: blue;}
+   #overview-table a {text-decoration: none; color: black;}
+   #overview-table a:visited {text-decoration: none; color: black;}
+   #callout-table a:hover, #overview-table a:hover {text-decoration: underline;}
+   </style>
+   
+<style TYPE="text/css" MEDIA="print">
+<!--
+/* Hide navigation links and add space between header
+     and text in the printed version. Not valid for eBooks. */
+#idnav { display:none;	 }
+.topichead { padding: 5px 5px 20px 5px; }
+-->
+</style>   
+
+   <script type="text/javascript" src="jquery.js"></script>
+   <script type="text/javascript" src="helpman_settings.js"></script>
+   <script type="text/javascript" src="helpman_topicinit.js"></script>
+
+
+</head>
+<body>
+<!--ZOOMSTOP-->
+
+<div id="idheader">
+<div id="idheaderbg">
+<table width="100%" border="0" cellspacing="0" cellpadding="0" 
+       style="margin: 0px; background: url(header_bg.jpg);">
+
+  <tr valign="bottom">
+    <td align="left" valign="bottom" class="topichead">
+   <p class="crumbs" id="idnav"><b>Навигация:</b>&nbsp;
+   
+   <a href="mediapharm.htm">МОДУЛЬ &quot;АПТЕКА&quot;</a> &gt; <a href="mediapharm_gloss.htm">СПРАВОЧНИКИ</a>&nbsp;&gt;</p>
+   <p class="p_Заголовок2"><span class="f_Заголовок2">Склады</span></p>
+
+    </td>
+    <td align="right" width="120" valign="middle" class="topichead" id="idnav">
+    
+     <a href="mediapharm_gloss.htm"
+        onmouseover="document.images.prev.src='btn_prev_h.gif'" 
+        onmouseout="document.images.prev.src='btn_prev_n.gif'"
+        ><img name=prev src="btn_prev_n.gif" border=0 alt="Предыдущая страница"
+        ></a><a href="mediapharm_gloss.htm"
+        onmouseover="document.images.main.src='btn_home_h.gif'" 
+        onmouseout="document.images.main.src='btn_home_n.gif'"><img name=main src="btn_home_n.gif" border=0 alt="Вернуться в начало главы"
+        ></a><a href="mediapharm_gloss_warehouses_param.htm"
+        onmouseover="document.images.next.src='btn_next_h.gif'" 
+        onmouseout="document.images.next.src='btn_next_n.gif'"><img name=next src="btn_next_n.gif" border=0 alt="Следующая страница"
+        ></a>
+    </td>
+  </tr>
+  <tr><td colspan="2" style="height: 3px; background: url(header_bg_shadow.gif)"></td></tr>
+</table>
+</div>
+
+<!-- The following code displays Expand All/Collapse All links  below the header in topics containing toggles -->
+  
+
+</div>  
+
+
+
+<div id="idcontent"><div id="innerdiv"> 
+<!--ZOOMRESTART-->
+<p class="p_Основнойтекст"><span class="f_Основнойтекст">Перечень складов и их параметров (рис. <a href="mediapharm_gloss_warehouses.htm#fige04cf312" class="topiclink">4.1</a>) доступен через пункт основного меню программы </span><span class="f_Основнойтекстжирный">Учет материалов / Склады.</span></p>
+<div class="p_ImageCaption"><div style="margin:0 auto 0 auto;width:6.5833in"><img id="fige04cf312" alt="Рисунок 4.1. Склады" title="Рисунок 4.1. Склады" style="width:6.5833in;height:2.6979in;border:none" src="mediapharm_4_01.png"/><p style="text-align:center"><span class="f_ImageCaption">Рисунок 4.1. Склады</span></p></div></div>
+<p class="p_Основнойтекст"><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;">Доступ пользователя к справочникам определяется его правами (подробнее см. раздел <a href="mediapharm_access_rights.htm" class="topiclink">ПРАВА ДОСТУПА ПОЛЬЗОВАТЕЛЯ ПРИ РАБОТЕ В МОДУЛЕ &quot;АПТЕКА&quot;</a>). </span><span class="f_Основнойтекст">Уровень доступа пользователя к данным справочника задается в соответствующей ветке прав доступа: </span><span class="f_Основнойтекст" style="font-style: italic; font-weight: bold;">Учет материалов / Склады</span><span class="f_Основнойтекст"> и </span><span class="f_Основнойтекст" style="font-style: italic; font-weight: bold;">Учет материалов / Положения на складах</span><span class="f_Основнойтекст"> и может принимать одно из следующих значений:</span></p>
+<p class="p_Списокобычный" style="text-indent: 0; padding-left: 0.1354in; margin-left: 0.5000in;"><span style="display:inline-block;width:0.1354in;margin-left:-0.1354in;font-size:11pt;font-family:'Symbol';font-style:normal;color:#000000;text-decoration:none;">&#183;</span><span class="f_Списокобычный" style="font-style: italic;">нет доступа</span></p>
+<p class="p_Списокобычный" style="text-indent: 0; padding-left: 0.1354in; margin-left: 0.5000in;"><span style="display:inline-block;width:0.1354in;margin-left:-0.1354in;font-size:11pt;font-family:'Symbol';font-style:normal;color:#000000;text-decoration:none;">&#183;</span><span class="f_Списокобычный" style="font-style: italic;">просмотр</span></p>
+<p class="p_Списокобычный" style="text-indent: 0; padding-left: 0.1354in; margin-left: 0.5000in;"><span style="display:inline-block;width:0.1354in;margin-left:-0.1354in;font-size:11pt;font-family:'Symbol';font-style:normal;color:#000000;text-decoration:none;">&#183;</span><span class="f_Списокобычный" style="font-style: italic;">изменение</span></p>
+<p class="p_Списокобычный" style="text-indent: 0; padding-left: 0.1354in; margin-left: 0.5000in;"><span style="display:inline-block;width:0.1354in;margin-left:-0.1354in;font-size:11pt;font-family:'Symbol';font-style:normal;color:#000000;text-decoration:none;">&#183;</span><span class="f_Списокобычный" style="font-style: italic;">создание + изменение</span></p>
+<p class="p_Списокобычный" style="text-indent: 0; padding-left: 0.1354in; margin-left: 0.5000in;"><span style="display:inline-block;width:0.1354in;margin-left:-0.1354in;font-size:11pt;font-family:'Symbol';font-style:normal;color:#000000;text-decoration:none;">&#183;</span><span class="f_Списокобычный" style="font-style: italic;">создание + изменение + удаление</span></p>
+<p class="p_Основнойвертикалueныеотступы"><span class="f_Основнойвертикалueныеотступы">Значение права </span><span class="f_Основнойтекст" style="font-style: italic; font-weight: bold;">Учет материалов / Склады </span><span class="f_Основнойтекст" style="font-style: italic;">нет доступа</span><span class="f_Основнойтекст"> устанавливает запрет на открытие соответствующего пункта меню. Таким образом, для просмотра и редактирования складских местоположений у пользователя должно быть право хотя бы на просмотр складов. </span><span class="f_Основнойтекст">При значении права </span><span class="f_Основнойтекст" style="font-style: italic; font-weight: bold;">Учет материалов / Положения на складах </span><span class="f_Основнойтекст" style="font-style: italic;">нет доступа</span><span class="f_Основнойтекст"> положения на складах не отображаются в дереве справочников (рис.</span><span class="f_Основнойтекст"> </span><span class="f_Основнойтекст"><a href="mediapharm_gloss_warehouses.htm#fige04cf312" class="topiclink">4.1</a>).</span></p>
+<p class="p_Основнойтекст"><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif;">Описание интерфейса справочников, основных принципов заполнения данных и возможностей настройки их отображения см. в разделе </span><span style="font-size: 11pt; font-family: 'Times New Roman',Times,Georgia,serif; font-weight: bold;"><a href="dbkernel_forms.htm" class="topiclink">ТАБЛИЧНЫЕ ОБЪЕКТЫ МИС МЕДИАЛОГ</a></span><span class="f_Основнойтекст"> руководства на модуль &quot;Системное ядро&quot; (</span><span class="f_Основнойтекст">DBKernel</span><span class="f_Основнойтекст">.pdf).</span></p>
+<p class="p_Заголовок4безнумераoeии"><span class="f_Заголовок4безнумераoeии">См. далее:</span></p>
+<p class="p_Списокобычный" style="text-indent: 0; padding-left: 0.1354in; margin-left: 0.5000in;"><span style="display:inline-block;width:0.1354in;margin-left:-0.1354in;font-size:11pt;font-family:'Symbol';font-style:normal;color:#000000;text-decoration:none;">&#183;</span><span class="f_Списокобычный"><a href="mediapharm_gloss_warehouses_param.htm" class="topiclink">Параметры склада</a></span></p>
+<p class="p_Списокобычный" style="text-indent: 0; padding-left: 0.1354in; margin-left: 0.5000in;"><span style="display:inline-block;width:0.1354in;margin-left:-0.1354in;font-size:11pt;font-family:'Symbol';font-style:normal;color:#000000;text-decoration:none;">&#183;</span><span class="f_Списокобычный"><a href="mediapharm_gloss_warehouses_hier.htm" class="topiclink">Подчиненные склады</a></span></p>
+<p class="p_Списокобычный" style="text-indent: 0; padding-left: 0.1354in; margin-left: 0.5000in;"><span style="display:inline-block;width:0.1354in;margin-left:-0.1354in;font-size:11pt;font-family:'Symbol';font-style:normal;color:#000000;text-decoration:none;">&#183;</span><span class="f_Списокобычный"><a href="mediapharm_gloss_warehouses_places.htm" class="topiclink">Положения на складах</a></span></p>
+<p class="p_Списокобычный" style="text-indent: 0; padding-left: 0.1354in; margin-left: 0.5000in;"><span style="display:inline-block;width:0.1354in;margin-left:-0.1354in;font-size:11pt;font-family:'Symbol';font-style:normal;color:#000000;text-decoration:none;">&#183;</span><span class="f_Списокобычный"><a href="mediapharm_gloss_warehouses_pers.htm" class="topiclink">Персонифицированные расходные склады (ПРС)</a></span></p>
+<!--ZOOMSTOP-->
+</div></div>
+<script type="text/javascript"> 
+<!-- 
+var lastSlashPos = document.URL.lastIndexOf("/") >
+document.URL.lastIndexOf("\\") ? document.URL.lastIndexOf("/") :
+document.URL.lastIndexOf("\\");
+if( document.URL.substring( lastSlashPos + 1, lastSlashPos + 4
+).toLowerCase() != "~hh" )
+{
+    nsrInit();
+}
+--> 
+</script> 
+</body>
+</html>

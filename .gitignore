@@ -1,0 +1,30 @@
+# Сборка
+/bin/
+*.exe
+
+# Промежуточные и выходные данные
+/data/
+
+# Исходный распакованный CHM — 200 МБ, 6278 файлов.
+# Версионируется вместе с МИС, а не с этим репозиторием.
+# Убрать строку, если решено хранить справку в git.
+/medialog_help/
+
+# Локальное окружение
+.env
+.env.local
+config.local.yaml
+
+# Редакторы и ОС
+.idea/
+.vscode/
+.DS_Store
+
+# Python-сайдкар
+python/.venv/
+python/**/__pycache__/
+**/*.pyc
+python/*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
