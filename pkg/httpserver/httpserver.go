@@ -3,6 +3,7 @@ package httpserver
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"time"
@@ -16,32 +17,49 @@ type Config struct {
 
 type Server struct {
 	server *http.Server
+	notify chan error
 }
 
-func New(handler http.Handler, c Config) *Server {
+func New(ctx context.Context, handler http.Handler, c Config) (*Server, error) {
+	address := net.JoinHostPort("", c.Port)
+
+	var listenConfig net.ListenConfig
+
+	listener, err := listenConfig.Listen(ctx, "tcp", address)
+	if err != nil {
+		return nil, fmt.Errorf("listen on %s: %w", address, err)
+	}
+
 	httpServer := &http.Server{
 		Handler:      handler,
 		ReadTimeout:  20 * time.Second,
 		WriteTimeout: 20 * time.Second,
-		Addr:         net.JoinHostPort("", c.Port),
+		Addr:         address,
 	}
 
 	s := &Server{
 		server: httpServer,
+		notify: make(chan error, 1),
 	}
 
-	go s.start()
+	go s.start(listener)
 
 	log.Info().Msg("http server: started on port: " + c.Port)
 
-	return s
+	return s, nil
 }
 
-func (s *Server) start() {
-	err := s.server.ListenAndServe()
+func (s *Server) start(listener net.Listener) {
+	defer close(s.notify)
+
+	err := s.server.Serve(listener)
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Error().Err(err).Msg("http server: ListenAndServe")
+		s.notify <- fmt.Errorf("serve: %w", err)
 	}
+}
+
+func (s *Server) Notify() <-chan error {
+	return s.notify
 }
 
 func (s *Server) Close() {

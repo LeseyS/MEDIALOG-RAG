@@ -50,16 +50,24 @@ func Run(ctx context.Context) error {
 	mux := router.New()
 	controller.Router(mux, uc, cfg.Search, cfg.Help)
 
-	server := httpserver.New(mux, cfg.HTTPServer)
+	server, err := httpserver.New(ctx, mux, cfg.HTTPServer)
+	if err != nil {
+		return fmt.Errorf("httpserver.New: %w", err)
+	}
 
 	log.Info().Msg("app: started")
 
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
 
-	<-sig
-
-	log.Info().Msg("app: got signal to stop")
+	select {
+	case <-sig:
+		log.Info().Msg("app: got signal to stop")
+	case err := <-server.Notify():
+		if err != nil {
+			return fmt.Errorf("http server: %w", err)
+		}
+	}
 
 	server.Close() //nolint:contextcheck
 
