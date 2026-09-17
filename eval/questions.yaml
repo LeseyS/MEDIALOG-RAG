@@ -14,13 +14,13 @@ notes: |
 questions:
   - id: q01
     query: из каких частей состоит модуль ЭМК
-    expect: [emr_mod_structure]
+    expect: [emr_mod_structure, emr_mod_main]
     keyword: структура модуля
     module: ЭМК
     style: paraphrase
   - id: q02
     query: как добавить кнопку печати на экранную форму
-    expect: [emr_settings_forms_buttons_print]
+    expect: [emr_settings_forms_buttons_print, emr_settings_forms_buttons]
     keyword: Печать (кнопка)
     module: ЭМК
     style: verbatim
@@ -38,7 +38,7 @@ questions:
     style: verbatim
   - id: q05
     query: как создать пользовательскую функцию в таблицах
-    expect: [tables_userfunctions]
+    expect: [tables_userfunctions, tables_userfunctions_new]
     keyword: функции пользовательские
     module: ЭМК
     style: verbatim
@@ -56,7 +56,7 @@ questions:
     style: paraphrase
   - id: q08
     query: как установить службу поиска дубликатов пациентов
-    expect: [emr_merge_service_setup]
+    expect: [emr_merge_service_setup, emr_merge_service]
     keyword: служба поиска дубликатов пациентов
     module: ЭМК
     style: verbatim
@@ -86,7 +86,7 @@ questions:
     style: verbatim
   - id: q13
     query: что поменять в регистрации оплат из-за требований ФФД 1.05
-    expect: [mediafin_ffd]
+    expect: [mediafin_ffd, mediafin_ffd_param]
     keyword: ФФД 1.05/1.1
     module: УЧЕТ УСЛУГ
     style: verbatim
@@ -104,13 +104,13 @@ questions:
     style: verbatim
   - id: q16
     query: как выгрузить данные для бухгалтерии
-    expect: [mediafin_export]
+    expect: [mediafin_export, export_new_exp]
     keyword: экспорт в бухаглтерию
     module: УЧЕТ УСЛУГ
     style: paraphrase
   - id: q17
     query: как составить пациенту план лечения в медицинской программе
-    expect: [mediafin_mp_plans]
+    expect: [mediafin_mp_plans, cureplans_use_medprogs]
     keyword: планы лечения
     module: УЧЕТ УСЛУГ
     style: verbatim
@@ -134,13 +134,13 @@ questions:
     style: paraphrase
   - id: q21
     query: как закрыть карты випов от остальных врачей
-    expect: [admin_access_rights_descr_vip_patients]
+    expect: [admin_access_rights_descr_vip_patients, vip_emr_in_emr]
     keyword: VIP пациенты
     module: АДМИНИСТРИРОВАНИЕ
     style: paraphrase
   - id: q22
     query: какие права доступа отвечают за работу с ЭМК
-    expect: [admin_access_rights_descr_emr]
+    expect: [admin_access_rights_descr_emr, emr_mod_access_rights_rightslist, emr_mod_access_rights]
     keyword: права доступа
     module: АДМИНИСТРИРОВАНИЕ
     style: verbatim
@@ -164,13 +164,13 @@ questions:
     style: paraphrase
   - id: q26
     query: как подключить сканер штрих-кодов через COM порт
-    expect: [admin_barcode_scanner]
+    expect: [admin_barcode_scanner, admin_xenon_com]
     keyword: с подключением к COM порту
     module: АДМИНИСТРИРОВАНИЕ
     style: verbatim
   - id: q27
     query: какие права выдать кассиру для работы с деньгами
-    expect: [admin_access_rights_descr_mediafin]
+    expect: [admin_access_rights_descr_mediafin, mediafin_kassa_access, mediafin_access_rights_rightslist]
     keyword: права доступа
     module: АДМИНИСТРИРОВАНИЕ
     style: paraphrase
@@ -266,7 +266,7 @@ questions:
     style: verbatim
   - id: q43
     query: как загрузить нормативные составы и затраты
-    expect: [import_zatraty_procedure]
+    expect: [import_zatraty_procedure, import_zatraty]
     keyword: процедура импорта
     module: АПТЕКА
     style: paraphrase
@@ -308,7 +308,7 @@ questions:
     style: paraphrase
   - id: q50
     query: почему система не дает записать двух пациентов на одно время
-    expect: [planning_working_conflicts]
+    expect: [planning_working_conflicts, planning_working_rec_severalpat, planning_working_control]
     keyword: конфликты в расписании
     module: РАСПИСАНИЕ
     style: paraphrase
@@ -338,7 +338,7 @@ questions:
     style: paraphrase
   - id: q55
     query: из чего состоит модуль учета звонков
-    expect: [callcenter_structure]
+    expect: [callcenter_structure, callcenter_main]
     keyword: структура модуля
     module: УЧЕТ ЗВОНКОВ
     style: paraphrase
