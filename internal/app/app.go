@@ -13,9 +13,12 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/config"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/embedder"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/postgres"
+	controller "github.com/LeseyS/MEDIALOG-RAG/internal/controller/http"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
+	"github.com/LeseyS/MEDIALOG-RAG/pkg/httpserver"
 	pgpool "github.com/LeseyS/MEDIALOG-RAG/pkg/postgres"
+	"github.com/LeseyS/MEDIALOG-RAG/pkg/router"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/transaction"
 )
 
@@ -44,6 +47,11 @@ func Run(ctx context.Context) error {
 		})
 	}
 
+	mux := router.New()
+	controller.Router(mux, uc, cfg.Search, cfg.Help)
+
+	server := httpserver.New(mux, cfg.HTTPServer)
+
 	log.Info().Msg("app: started")
 
 	sig := make(chan os.Signal, 1)
@@ -52,6 +60,8 @@ func Run(ctx context.Context) error {
 	<-sig
 
 	log.Info().Msg("app: got signal to stop")
+
+	server.Close() //nolint:contextcheck
 
 	return nil
 }

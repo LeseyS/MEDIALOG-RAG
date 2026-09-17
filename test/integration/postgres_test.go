@@ -157,3 +157,29 @@ func (s *Suite) sectionID(key string) int {
 
 	return section.ID
 }
+
+func (s *Suite) TestImageByIDReturnsStoredImage() {
+	images, err := s.repo.ImagesBySectionIDs(ctx, []int{s.sectionID(keyPasswords)})
+	s.NoError(err)
+
+	for _, group := range images {
+		s.NotEmpty(group)
+
+		want := group[0]
+
+		got, err := s.repo.ImageByID(ctx, want.ID)
+		s.NoError(err)
+		s.Equal(want, got)
+		s.NotEmpty(got.ImageKey)
+		s.NotEmpty(got.StoredPath)
+
+		return
+	}
+}
+
+func (s *Suite) TestMissingImageReturnsErrNotFound() {
+	_, err := s.repo.ImageByID(ctx, 0)
+
+	s.ErrorIs(err, domain.ErrNotFound)
+	s.Contains(err.Error(), "image 0")
+}

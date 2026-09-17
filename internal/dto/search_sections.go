@@ -1,6 +1,12 @@
 package dto
 
-import "github.com/LeseyS/MEDIALOG-RAG/internal/domain"
+import (
+	"strconv"
+
+	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
+)
+
+const imageURLPrefix = "/api/v1/images/"
 
 type SearchSettingsIn struct {
 	CandidateLimit int
@@ -18,4 +24,61 @@ type SearchSectionsOut struct {
 	Version     string
 	Images      []domain.Image
 	Score       float64
+}
+
+type SearchRequest struct {
+	Query string `json:"query"`
+	TopK  int    `json:"top_k"`
+}
+
+type SearchResponse struct {
+	Sections []SectionResponse `json:"sections"`
+}
+
+type SectionResponse struct {
+	Key         string          `json:"key"`
+	Title       string          `json:"title"`
+	Breadcrumbs []string        `json:"breadcrumbs"`
+	Markdown    string          `json:"markdown"`
+	ChmLink     string          `json:"chm_link"`
+	Score       float64         `json:"score"`
+	Images      []ImageResponse `json:"images"`
+}
+
+type ImageResponse struct {
+	ID      int    `json:"id"`
+	URL     string `json:"url"`
+	Caption string `json:"caption"`
+}
+
+func NewSearchResponse(sections []SearchSectionsOut) SearchResponse {
+	out := make([]SectionResponse, 0, len(sections))
+
+	for _, section := range sections {
+		out = append(out, SectionResponse{
+			Key:         section.Key,
+			Title:       section.Title,
+			Breadcrumbs: section.Breadcrumbs,
+			Markdown:    section.Markdown,
+			ChmLink:     section.ChmLink,
+			Score:       section.Score,
+			Images:      newImagesResponse(section.Images),
+		})
+	}
+
+	return SearchResponse{Sections: out}
+}
+
+func newImagesResponse(images []domain.Image) []ImageResponse {
+	out := make([]ImageResponse, 0, len(images))
+
+	for _, image := range images {
+		out = append(out, ImageResponse{
+			ID:      image.ID,
+			URL:     imageURLPrefix + strconv.Itoa(image.ID),
+			Caption: image.Caption,
+		})
+	}
+
+	return out
 }

@@ -72,6 +72,10 @@ func (offlineEmbedder) EmbedQuery(context.Context, string) ([]float32, error) {
 	return nil, domain.ErrEmbedderUnavailable
 }
 
+func (offlineEmbedder) Health(context.Context) (domain.EmbedderInfo, error) {
+	return domain.EmbedderInfo{}, domain.ErrEmbedderUnavailable
+}
+
 func env(name, fallback string) string {
 	if value := os.Getenv(name); value != "" {
 		return value
