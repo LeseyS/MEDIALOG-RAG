@@ -70,19 +70,29 @@ func (s *Suite) TestFullTextSearchRunsWithoutVector() {
 	s.Contains(scoredKeys(hits), keyPasswords)
 }
 
-func (s *Suite) TestHybridSearchSeesBothBranches() {
-	hits, err := s.repo.SearchSections(ctx, domain.SearchParams{
-		Vector:         s.chunkVector(keyPasswords),
+func (s *Suite) TestQueryTextIsIgnoredWhenVectorIsGiven() {
+	vector := s.chunkVector(keyPasswords)
+
+	withText, err := s.repo.SearchSections(ctx, domain.SearchParams{
+		Vector:         vector,
 		Query:          "пароль пользователя",
 		CandidateLimit: candidateLimit,
 		TopK:           topK,
 		RRFConstant:    rrfConstant,
 	})
-
 	s.NoError(err)
-	s.Equal(keyPasswords, hits[0].Key)
-	s.Greater(hits[0].Score, 1.0/(rrfConstant+1),
-		"a section ranked by both branches must score above a single first place")
+
+	withoutText, err := s.repo.SearchSections(ctx, domain.SearchParams{
+		Vector:         vector,
+		CandidateLimit: candidateLimit,
+		TopK:           topK,
+		RRFConstant:    rrfConstant,
+	})
+	s.NoError(err)
+
+	s.Equal(withoutText, withText, "full-text branch must not take part in ranking while a vector is given")
+	s.Equal(keyPasswords, withText[0].Key)
+	s.InDelta(1.0/(rrfConstant+1), withText[0].Score, 1e-9)
 }
 
 func (s *Suite) TestResultsAreRankedAndUnique() {
