@@ -9,8 +9,11 @@ import (
 
 	"github.com/LeseyS/MEDIALOG-RAG/config"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/embedder"
+	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/openrouter"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/postgres"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
+	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
+	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
 	pgpool "github.com/LeseyS/MEDIALOG-RAG/pkg/postgres"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/transaction"
 )
@@ -21,10 +24,12 @@ type searchMode struct {
 	name       string
 	withVector bool
 	withText   bool
+	rewrite    bool
 }
 
 var searchModes = []searchMode{
 	{name: "dense", withVector: true},
+	{name: "rewrite", withVector: true, rewrite: true},
 	{name: "fts", withText: true},
 }
 
@@ -61,7 +66,10 @@ func run(ctx context.Context) error {
 
 	transaction.Init(pool)
 
-	rows, err := measure(ctx, set, postgres.New(), embedder.New(cfg.Embedder), cfg.Search)
+	repo := postgres.New()
+	useCase := usecase.New(repo, embedder.New(cfg.Embedder), openrouter.New(cfg.LLM))
+
+	rows, err := measure(ctx, set, repo, useCase, cfg.Search)
 	if err != nil {
 		return err
 	}
@@ -94,7 +102,7 @@ func measure(
 	ctx context.Context,
 	set questionSet,
 	repo *postgres.Postgres,
-	emb *embedder.Embedder,
+	useCase *usecase.UseCase,
 	search config.Search,
 ) ([]row, error) {
 	scopes := []string{scopeAll, styleVerbatim, styleParaphrase}
@@ -107,34 +115,10 @@ func measure(
 	}
 
 	for _, q := range set.Questions {
-		vector, err := emb.EmbedQuery(ctx, q.Query)
-		if err != nil {
-			return nil, fmt.Errorf("embed question %s: %w", q.ID, err)
-		}
-
 		for _, mode := range searchModes {
-			params := domain.SearchParams{
-				CandidateLimit: search.CandidateLimit,
-				TopK:           reportedTopK,
-				RRFConstant:    search.RRFConstant,
-			}
-
-			if mode.withVector {
-				params.Vector = vector
-			}
-
-			if mode.withText {
-				params.Query = q.Query
-			}
-
-			hits, err := repo.SearchSections(ctx, params)
+			keys, err := keysFound(ctx, repo, useCase, search, mode, q)
 			if err != nil {
 				return nil, fmt.Errorf("search question %s in %s: %w", q.ID, mode.name, err)
-			}
-
-			keys := make([]string, 0, len(hits))
-			for _, hit := range hits {
-				keys = append(keys, hit.Key)
 			}
 
 			rank := rankOf(keys, q.Expect)
@@ -153,4 +137,56 @@ func measure(
 	}
 
 	return rows, nil
+}
+
+func keysFound(
+	ctx context.Context,
+	repo *postgres.Postgres,
+	useCase *usecase.UseCase,
+	search config.Search,
+	mode searchMode,
+	q question,
+) ([]string, error) {
+	if mode.withVector {
+		sections, err := useCase.SearchSections(ctx, q.Query, dto.SearchSettingsIn{
+			CandidateLimit:  search.CandidateLimit,
+			TopK:            reportedTopK,
+			RRFConstant:     search.RRFConstant,
+			Rewrite:         mode.rewrite,
+			RewriteVariants: search.RewriteVariants,
+			RewriteWeight:   search.RewriteWeight,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("usecase.SearchSections: %w", err)
+		}
+
+		keys := make([]string, 0, len(sections))
+		for _, section := range sections {
+			keys = append(keys, section.Key)
+		}
+
+		return keys, nil
+	}
+
+	params := domain.SearchParams{
+		CandidateLimit: search.CandidateLimit,
+		TopK:           reportedTopK,
+		RRFConstant:    search.RRFConstant,
+	}
+
+	if mode.withText {
+		params.Query = q.Query
+	}
+
+	hits, err := repo.SearchSections(ctx, params)
+	if err != nil {
+		return nil, fmt.Errorf("postgres.SearchSections: %w", err)
+	}
+
+	keys := make([]string, 0, len(hits))
+	for _, hit := range hits {
+		keys = append(keys, hit.Key)
+	}
+
+	return keys, nil
 }

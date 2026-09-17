@@ -160,8 +160,8 @@ func TestSearchSendsQueryAndSettingsToStorage(t *testing.T) {
 
 	params := fake.searchParams[0]
 
-	if params.Query != "пароль пользователя" {
-		t.Errorf("query = %q, want the trimmed query", params.Query)
+	if params.Query != "" {
+		t.Errorf("query = %q, want it left out while a vector is given", params.Query)
 	}
 
 	if !slices.Equal(params.Vector, embedder.vector) {

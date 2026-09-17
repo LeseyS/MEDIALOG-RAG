@@ -32,10 +32,13 @@ type Embedder struct {
 }
 
 type Search struct {
-	CandidateLimit int     `default:"50"   envconfig:"SEARCH_CANDIDATE_LIMIT"`
-	TopK           int     `default:"5"    envconfig:"SEARCH_TOP_K"`
-	RRFConstant    float64 `default:"60"   envconfig:"SEARCH_RRF_CONSTANT"`
-	LogQueries     bool    `default:"true" envconfig:"SEARCH_LOG_QUERIES"`
+	CandidateLimit  int     `default:"50"   envconfig:"SEARCH_CANDIDATE_LIMIT"`
+	TopK            int     `default:"5"    envconfig:"SEARCH_TOP_K"`
+	RRFConstant     float64 `default:"60"   envconfig:"SEARCH_RRF_CONSTANT"`
+	LogQueries      bool    `default:"true" envconfig:"SEARCH_LOG_QUERIES"`
+	Rewrite         bool    `default:"false" envconfig:"SEARCH_REWRITE"`
+	RewriteVariants int     `default:"3"     envconfig:"SEARCH_REWRITE_VARIANTS"`
+	RewriteWeight   float64 `default:"0.5"   envconfig:"SEARCH_REWRITE_WEIGHT"`
 }
 
 type LLM struct {

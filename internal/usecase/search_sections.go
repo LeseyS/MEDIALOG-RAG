@@ -11,6 +11,64 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
 )
 
+func (uc *UseCase) rankedKeys(ctx context.Context, query string, settings dto.SearchSettingsIn) ([]domain.ScoredKey, error) {
+	queries := []string{query}
+
+	if settings.Rewrite {
+		queries = append(queries, uc.rewriteQuery(ctx, query, settings.RewriteVariants)...)
+	}
+
+	vectors, err := uc.embedder.EmbedQueries(ctx, queries)
+	if err != nil {
+		log.Warn().Err(err).Msg("usecase: embedder unavailable, falling back to full-text search")
+
+		return uc.searchOnce(ctx, domain.SearchParams{
+			Query:          query,
+			CandidateLimit: settings.CandidateLimit,
+			TopK:           settings.TopK,
+			RRFConstant:    settings.RRFConstant,
+		})
+	}
+
+	lists := make([][]domain.ScoredKey, 0, len(vectors))
+
+	for _, vector := range vectors {
+		found, err := uc.searchOnce(ctx, domain.SearchParams{
+			Vector:         vector,
+			CandidateLimit: settings.CandidateLimit,
+			TopK:           settings.TopK,
+			RRFConstant:    settings.RRFConstant,
+		})
+		if err != nil {
+			return nil, err
+		}
+
+		lists = append(lists, found)
+	}
+
+	if len(lists) == 1 {
+		return lists[0], nil
+	}
+
+	weights := make([]float64, len(lists))
+	weights[0] = 1
+
+	for i := 1; i < len(weights); i++ {
+		weights[i] = settings.RewriteWeight
+	}
+
+	return domain.FuseByRank(lists, weights, settings.RRFConstant, settings.TopK), nil
+}
+
+func (uc *UseCase) searchOnce(ctx context.Context, params domain.SearchParams) ([]domain.ScoredKey, error) {
+	found, err := uc.postgres.SearchSections(ctx, params)
+	if err != nil {
+		return nil, fmt.Errorf("postgres.SearchSections: %w", err)
+	}
+
+	return found, nil
+}
+
 func (uc *UseCase) SearchSections(ctx context.Context, query string, settings dto.SearchSettingsIn) ([]dto.SearchSectionsOut, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
@@ -21,22 +79,9 @@ func (uc *UseCase) SearchSections(ctx context.Context, query string, settings dt
 		return nil, domain.ErrInvalidSearchSettings
 	}
 
-	vector, err := uc.embedder.EmbedQuery(ctx, query)
+	scored, err := uc.rankedKeys(ctx, query, settings)
 	if err != nil {
-		log.Warn().Err(err).Msg("usecase: embedder unavailable, falling back to full-text search")
-
-		vector = nil
-	}
-
-	scored, err := uc.postgres.SearchSections(ctx, domain.SearchParams{
-		Vector:         vector,
-		Query:          query,
-		CandidateLimit: settings.CandidateLimit,
-		TopK:           settings.TopK,
-		RRFConstant:    settings.RRFConstant,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("postgres.SearchSections: %w", err)
+		return nil, err
 	}
 
 	if len(scored) == 0 {

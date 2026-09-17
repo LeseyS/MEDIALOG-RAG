@@ -9,9 +9,12 @@ import (
 const imageURLPrefix = "/api/v1/images/"
 
 type SearchSettingsIn struct {
-	CandidateLimit int
-	TopK           int
-	RRFConstant    float64
+	CandidateLimit  int
+	TopK            int
+	RRFConstant     float64
+	Rewrite         bool
+	RewriteVariants int
+	RewriteWeight   float64
 }
 
 type SearchSectionsOut struct {

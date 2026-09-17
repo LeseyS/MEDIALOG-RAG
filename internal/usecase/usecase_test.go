@@ -56,6 +56,21 @@ func (f *fakeEmbedder) Health(_ context.Context) (domain.EmbedderInfo, error) {
 	return f.info, f.healthErr
 }
 
+func (f *fakeEmbedder) EmbedQueries(_ context.Context, texts []string) ([][]float32, error) {
+	f.texts = append(f.texts, texts...)
+
+	if f.err != nil {
+		return nil, f.err
+	}
+
+	out := make([][]float32, 0, len(texts))
+	for range texts {
+		out = append(out, f.vector)
+	}
+
+	return out, nil
+}
+
 func (f *fakeEmbedder) EmbedQuery(_ context.Context, text string) ([]float32, error) {
 	f.texts = append(f.texts, text)
 

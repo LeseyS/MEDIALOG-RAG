@@ -18,6 +18,7 @@ type Postgres interface {
 
 type Embedder interface {
 	EmbedQuery(ctx context.Context, text string) ([]float32, error)
+	EmbedQueries(ctx context.Context, texts []string) ([][]float32, error)
 	Health(ctx context.Context) (domain.EmbedderInfo, error)
 }
 
