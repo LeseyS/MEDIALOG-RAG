@@ -6,33 +6,6 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 )
 
-func TestSectionCHMLink(t *testing.T) {
-	tests := []struct {
-		name    string
-		section domain.Section
-		want    string
-	}{
-		{
-			name:    "без якоря",
-			section: domain.Section{SourcePath: "access_rights_and_users_password.htm"},
-			want:    "ms-its:MEDIALOG.chm::/access_rights_and_users_password.htm",
-		},
-		{
-			name:    "с якорем",
-			section: domain.Section{SourcePath: "admin_user_access.htm", Anchor: "part2"},
-			want:    "ms-its:MEDIALOG.chm::/admin_user_access.htm#part2",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.section.CHMLink("MEDIALOG.chm"); got != tt.want {
-				t.Errorf("CHMLink = %q, want %q", got, tt.want)
-			}
-		})
-	}
-}
-
 func TestSectionModule(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -40,12 +13,12 @@ func TestSectionModule(t *testing.T) {
 		want        string
 	}{
 		{
-			name:        "модуль это первый элемент пути",
+			name:        "module is the first breadcrumb",
 			breadcrumbs: []string{"АДМИНИСТРИРОВАНИЕ МИС МЕДИАЛОГ", "ПОЛЬЗОВАТЕЛИ", "Пароли"},
 			want:        "АДМИНИСТРИРОВАНИЕ МИС МЕДИАЛОГ",
 		},
 		{
-			name:        "у сироты модуля нет",
+			name:        "orphan has no module",
 			breadcrumbs: nil,
 			want:        "",
 		},
@@ -67,9 +40,9 @@ func TestSectionIsEmpty(t *testing.T) {
 		markdown string
 		want     bool
 	}{
-		{name: "пустая строка", markdown: "", want: true},
-		{name: "только пробелы и переводы строк", markdown: "  \n\t\n ", want: true},
-		{name: "есть текст", markdown: "Настройка правил учета паролей", want: false},
+		{name: "empty string", markdown: "", want: true},
+		{name: "whitespace only", markdown: "  \n\t\n ", want: true},
+		{name: "has text", markdown: "Настройка правил учета паролей", want: false},
 	}
 
 	for _, tt := range tests {

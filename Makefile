@@ -21,7 +21,7 @@ MIGRATE := docker compose run --rm migrate -path=/migrations -database=$(COMPOSE
 
 .PHONY: help env up down clean logs ps psql psql-rt \
         migrate-up migrate-down migrate-reset migrate-version migrate-force migrate-create \
-        build run-server run-search fmt vet test lint tidy check \
+        build run fmt vet test test-integration lint tidy check \
         py-venv py-lint py-test py-check py-inventory py-verify py-keywords py-breadcrumbs py-parse py-images py-chunk py-index py-index-force py-serve embedder-up embedder-down py-openapi
 
 help:
@@ -44,12 +44,12 @@ help:
 	@echo "  make migrate-create name=foo   создать пару файлов"
 	@echo
 	@echo "Разработка"
-	@echo "  make build            собрать бинарники в $(BIN_DIR)/"
-	@echo "  make run-server       запустить HTTP-сервис"
-	@echo "  make run-search q=... разовый поиск из CLI"
+	@echo "  make build            собрать бинарник в $(BIN_DIR)/"
+	@echo "  make run             запустить приложение"
 	@echo "  make fmt              gofmt -w"
 	@echo "  make vet              go vet"
 	@echo "  make test             go test"
+	@echo "  make test-integration тесты против живой БД (нужен make up)"
 	@echo "  make lint             golangci-lint"
 	@echo "  make tidy             go mod tidy"
 	@echo "  make check            fmt + vet + test + lint"
@@ -124,15 +124,10 @@ migrate-create:
 	migrate create -ext sql -dir $(MIGRATIONS_DIR) -seq $(name)
 
 build:
-	go build -o $(BIN_DIR)/server ./cmd/server
-	go build -o $(BIN_DIR)/search ./cmd/search
+	go build -o $(BIN_DIR)/medialog ./cmd
 
-run-server:
-	go run ./cmd/server
-
-run-search:
-	@test -n "$(q)" || { echo "укажите запрос: make run-search q=\"как настроить пароли\""; exit 1; }
-	go run ./cmd/search "$(q)"
+run:
+	go run ./cmd
 
 fmt:
 	gofmt -w .
@@ -142,6 +137,9 @@ vet:
 
 test:
 	go test ./...
+
+test-integration:
+	go test -tags integration -count=1 ./test/...
 
 lint:
 	@command -v golangci-lint >/dev/null || { echo "golangci-lint не установлен: brew install golangci-lint"; exit 1; }

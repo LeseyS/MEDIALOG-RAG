@@ -3,22 +3,15 @@ package domain
 import "strings"
 
 type Section struct {
+	ID          int
 	Key         string
 	Title       string
 	Breadcrumbs []string
 	Markdown    string
 	SourcePath  string
+	ChmLink     string
 	Anchor      string
-	Images      []Image
 	Version     string
-}
-
-func (s Section) CHMLink(chmFile string) string {
-	link := "ms-its:" + chmFile + "::/" + s.SourcePath
-	if s.Anchor != "" {
-		link += "#" + s.Anchor
-	}
-	return link
 }
 
 func (s Section) BreadcrumbPath() string {
@@ -34,11 +27,6 @@ func (s Section) Module() string {
 
 func (s Section) IsEmpty() bool {
 	return strings.TrimSpace(s.Markdown) == ""
-}
-
-type Image struct {
-	ID      string
-	Caption string
 }
 
 type Hit struct {

@@ -6,10 +6,12 @@ import (
 	"time"
 
 	"github.com/kelseyhightower/envconfig"
+	"github.com/rs/zerolog/log"
 
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/httpserver"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/logger"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/postgres"
+	"github.com/joho/godotenv"
 )
 
 type Config struct {
@@ -50,6 +52,10 @@ type Help struct {
 
 func New() (Config, error) {
 	var cfg Config
+
+	if err := godotenv.Load(); err != nil {
+		log.Info().Msg("No .env file found")
+	}
 
 	if err := envconfig.Process("", &cfg); err != nil {
 		return Config{}, fmt.Errorf("process env: %w", err)

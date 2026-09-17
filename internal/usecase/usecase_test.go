@@ -1,0 +1,108 @@
+package usecase_test
+
+import (
+	"context"
+	"errors"
+
+	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
+)
+
+var errAdapter = errors.New("adapter failure")
+
+type fakePostgres struct {
+	sections     map[string]domain.Section
+	images       map[int][]domain.Image
+	sectionsErr  error
+	imagesErr    error
+	requestedIDs [][]int
+	requestedKey []string
+}
+
+func (f *fakePostgres) SectionByKey(_ context.Context, key string) (domain.Section, error) {
+	f.requestedKey = append(f.requestedKey, key)
+
+	if f.sectionsErr != nil {
+		return domain.Section{}, f.sectionsErr
+	}
+
+	section, ok := f.sections[key]
+	if !ok {
+		return domain.Section{}, domain.ErrNotFound
+	}
+
+	return section, nil
+}
+
+func (f *fakePostgres) SectionsByKeys(_ context.Context, keys []string) ([]domain.Section, error) {
+	if f.sectionsErr != nil {
+		return nil, f.sectionsErr
+	}
+
+	found := make([]domain.Section, 0, len(keys))
+	for _, key := range keys {
+		if section, ok := f.sections[key]; ok {
+			found = append(found, section)
+		}
+	}
+
+	reversed := make([]domain.Section, 0, len(found))
+	for i := len(found) - 1; i >= 0; i-- {
+		reversed = append(reversed, found[i])
+	}
+
+	return reversed, nil
+}
+
+func (f *fakePostgres) ImagesBySectionIDs(_ context.Context, ids []int) (map[int][]domain.Image, error) {
+	f.requestedIDs = append(f.requestedIDs, ids)
+
+	if f.imagesErr != nil {
+		return nil, f.imagesErr
+	}
+
+	result := make(map[int][]domain.Image, len(ids))
+	for _, id := range ids {
+		if images, ok := f.images[id]; ok {
+			result[id] = images
+		}
+	}
+
+	return result, nil
+}
+
+func section(id int, key, title string) domain.Section {
+	return domain.Section{
+		ID:          id,
+		Key:         key,
+		Title:       title,
+		Breadcrumbs: []string{"АДМИНИСТРИРОВАНИЕ", title},
+		Markdown:    "текст раздела " + key,
+		SourcePath:  key + ".htm",
+		ChmLink:     "ms-its:MEDIALOG.chm::/" + key + ".htm",
+		Version:     "V082025",
+	}
+}
+
+func image(id int, key string, ordinal int) domain.Image {
+	return domain.Image{
+		ID:         id,
+		ImageKey:   key,
+		StoredPath: "images/" + key,
+		Caption:    "подпись " + key,
+		Ordinal:    ordinal,
+	}
+}
+
+func newFake() *fakePostgres {
+	return &fakePostgres{
+		sections: map[string]domain.Section{
+			"passwords": section(7, "passwords", "Настройка паролей"),
+			"actionlog": section(2, "actionlog", "Протоколирование действий"),
+			"access":    section(136, "access", "Разграничение доступа"),
+		},
+		images: map[int][]domain.Image{
+			2:   {image(1, "log_01.png", 0), image(2, "log_02.png", 1)},
+			136: {image(3, "access_01.png", 0)},
+		},
+	}
+}

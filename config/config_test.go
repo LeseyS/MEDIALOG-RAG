@@ -21,39 +21,39 @@ func TestValidate(t *testing.T) {
 		wantErr bool
 	}{
 		{
-			name:   "валидный конфиг с выключенной LLM",
+			name:   "valid config with llm disabled",
 			mutate: func(*config.Config) {},
 		},
 		{
-			name: "валидный конфиг с включённой LLM",
+			name: "valid config with llm enabled",
 			mutate: func(c *config.Config) {
 				c.LLM = config.LLM{Enabled: true, Model: "some/model", APIKey: "key"}
 			},
 		},
 		{
-			name:    "нулевая размерность вектора",
+			name:    "zero embedding dimension",
 			mutate:  func(c *config.Config) { c.Embedder.Dim = 0 },
 			wantErr: true,
 		},
 		{
-			name:    "top k больше числа кандидатов",
+			name:    "top k exceeds candidate limit",
 			mutate:  func(c *config.Config) { c.Search.TopK = 100 },
 			wantErr: true,
 		},
 		{
-			name:    "top k не положителен",
+			name:    "top k is not positive",
 			mutate:  func(c *config.Config) { c.Search.TopK = 0 },
 			wantErr: true,
 		},
 		{
-			name: "LLM включена без модели",
+			name: "llm enabled without model",
 			mutate: func(c *config.Config) {
 				c.LLM = config.LLM{Enabled: true, APIKey: "key"}
 			},
 			wantErr: true,
 		},
 		{
-			name: "LLM включена без ключа",
+			name: "llm enabled without api key",
 			mutate: func(c *config.Config) {
 				c.LLM = config.LLM{Enabled: true, Model: "some/model"}
 			},

@@ -1,0 +1,21 @@
+package usecase
+
+import (
+	"context"
+
+	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
+)
+
+type Postgres interface {
+	SectionByKey(ctx context.Context, key string) (domain.Section, error)
+	SectionsByKeys(ctx context.Context, keys []string) ([]domain.Section, error)
+	ImagesBySectionIDs(ctx context.Context, sectionIDs []int) (map[int][]domain.Image, error)
+}
+
+type UseCase struct {
+	postgres Postgres
+}
+
+func New(postgres Postgres) *UseCase {
+	return &UseCase{postgres: postgres}
+}
