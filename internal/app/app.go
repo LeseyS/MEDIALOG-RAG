@@ -5,14 +5,18 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
+	"github.com/rs/zerolog/log"
+
 	"github.com/LeseyS/MEDIALOG-RAG/config"
+	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/embedder"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/postgres"
+	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
 	pgpool "github.com/LeseyS/MEDIALOG-RAG/pkg/postgres"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/transaction"
-	"github.com/rs/zerolog/log"
 )
 
 func Run(ctx context.Context) error {
@@ -26,13 +30,19 @@ func Run(ctx context.Context) error {
 		return fmt.Errorf("postgres.New: %w", err)
 	}
 
+	defer pgPool.Close()
+
 	transaction.Init(pgPool)
 
-	uc := usecase.New(postgres.New())
+	uc := usecase.New(postgres.New(), embedder.New(cfg.Embedder))
 
-	sec, err := uc.SectionsByKeys(ctx, []string{"access_rights_and_users_patgroups", "access_rights_and_users_actionlog"})
-
-	fmt.Println(sec, err)
+	if query := strings.Join(os.Args[1:], " "); query != "" {
+		return search(ctx, uc, query, dto.SearchSettingsIn{
+			CandidateLimit: cfg.Search.CandidateLimit,
+			TopK:           cfg.Search.TopK,
+			RRFConstant:    cfg.Search.RRFConstant,
+		})
+	}
 
 	log.Info().Msg("app: started")
 
@@ -43,9 +53,24 @@ func Run(ctx context.Context) error {
 
 	log.Info().Msg("app: got signal to stop")
 
-	pgPool.Close()
+	return nil
+}
 
-	log.Info().Msg("app: stopped")
+func search(ctx context.Context, uc *usecase.UseCase, query string, settings dto.SearchSettingsIn) error {
+	found, err := uc.SearchSections(ctx, query, settings)
+	if err != nil {
+		return fmt.Errorf("usecase.SearchSections: %w", err)
+	}
+
+	for i, section := range found {
+		fmt.Printf("%d. %.5f  %s\n   %s\n   %s\n\n",
+			i+1,
+			section.Score,
+			section.Title,
+			strings.Join(section.Breadcrumbs, " → "),
+			section.ChmLink,
+		)
+	}
 
 	return nil
 }

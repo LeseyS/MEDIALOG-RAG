@@ -16,6 +16,25 @@ type fakePostgres struct {
 	imagesErr    error
 	requestedIDs [][]int
 	requestedKey []string
+	scored       []domain.ScoredKey
+	searchErr    error
+	searchParams []domain.SearchParams
+}
+
+type fakeEmbedder struct {
+	vector []float32
+	err    error
+	texts  []string
+}
+
+func (f *fakeEmbedder) EmbedQuery(_ context.Context, text string) ([]float32, error) {
+	f.texts = append(f.texts, text)
+
+	if f.err != nil {
+		return nil, f.err
+	}
+
+	return f.vector, nil
 }
 
 func (f *fakePostgres) SectionByKey(_ context.Context, key string) (domain.Section, error) {
@@ -68,6 +87,16 @@ func (f *fakePostgres) ImagesBySectionIDs(_ context.Context, ids []int) (map[int
 	}
 
 	return result, nil
+}
+
+func (f *fakePostgres) SearchSections(_ context.Context, params domain.SearchParams) ([]domain.ScoredKey, error) {
+	f.searchParams = append(f.searchParams, params)
+
+	if f.searchErr != nil {
+		return nil, f.searchErr
+	}
+
+	return f.scored, nil
 }
 
 func section(id int, key, title string) domain.Section {

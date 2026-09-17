@@ -10,12 +10,21 @@ type Postgres interface {
 	SectionByKey(ctx context.Context, key string) (domain.Section, error)
 	SectionsByKeys(ctx context.Context, keys []string) ([]domain.Section, error)
 	ImagesBySectionIDs(ctx context.Context, sectionIDs []int) (map[int][]domain.Image, error)
+	SearchSections(ctx context.Context, params domain.SearchParams) ([]domain.ScoredKey, error)
+}
+
+type Embedder interface {
+	EmbedQuery(ctx context.Context, text string) ([]float32, error)
 }
 
 type UseCase struct {
 	postgres Postgres
+	embedder Embedder
 }
 
-func New(postgres Postgres) *UseCase {
-	return &UseCase{postgres: postgres}
+func New(postgres Postgres, embedder Embedder) *UseCase {
+	return &UseCase{
+		postgres: postgres,
+		embedder: embedder,
+	}
 }

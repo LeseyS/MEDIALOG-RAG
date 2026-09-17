@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/postgres"
+	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
 	pgpool "github.com/LeseyS/MEDIALOG-RAG/pkg/postgres"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/transaction"
@@ -52,7 +53,7 @@ func (s *Suite) SetupSuite() {
 
 	s.pool = pool
 	s.repo = postgres.New()
-	s.useCase = usecase.New(s.repo)
+	s.useCase = usecase.New(s.repo, offlineEmbedder{})
 }
 
 func (s *Suite) TearDownSuite() {
@@ -63,6 +64,12 @@ func (s *Suite) TearDownSuite() {
 
 func (s *Suite) SetupTest() {
 	s.Assertions = require.New(s.T())
+}
+
+type offlineEmbedder struct{}
+
+func (offlineEmbedder) EmbedQuery(context.Context, string) ([]float32, error) {
+	return nil, domain.ErrEmbedderUnavailable
 }
 
 func env(name, fallback string) string {
