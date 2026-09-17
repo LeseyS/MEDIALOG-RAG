@@ -21,7 +21,7 @@ MIGRATE := docker compose run --rm migrate -path=/migrations -database=$(COMPOSE
 
 .PHONY: help env up down clean logs ps psql psql-rt \
         migrate-up migrate-down migrate-reset migrate-version migrate-force migrate-create \
-        build run fmt vet test test-integration lint tidy check \
+        build run fmt vet test test-integration eval lint tidy check \
         py-venv py-lint py-test py-check py-inventory py-verify py-keywords py-breadcrumbs py-parse py-images py-chunk py-index py-index-force py-serve embedder-up embedder-down py-openapi
 
 help:
@@ -50,6 +50,7 @@ help:
 	@echo "  make vet              go vet"
 	@echo "  make test             go test"
 	@echo "  make test-integration тесты против живой БД (нужен make up)"
+	@echo "  make eval             метрики поиска, дописывает eval/results.csv"
 	@echo "  make lint             golangci-lint"
 	@echo "  make tidy             go mod tidy"
 	@echo "  make check            fmt + vet + test + lint"
@@ -140,6 +141,9 @@ test:
 
 test-integration:
 	go test -tags integration -count=1 ./test/...
+
+eval:
+	go run ./eval -label "$(label)" $(if $(misses),-misses,)
 
 lint:
 	@command -v golangci-lint >/dev/null || { echo "golangci-lint не установлен: brew install golangci-lint"; exit 1; }

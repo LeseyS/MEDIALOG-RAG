@@ -1,0 +1,7 @@
+date,label,config,scope,questions,recall@1,recall@3,recall@5,mrr
+2026-09-17T13:16:13+07:00,dense-only,dense,all,58,0.690,0.897,0.931,0.786
+2026-09-17T13:16:13+07:00,dense-only,dense,verbatim,35,0.857,0.971,0.971,0.914
+2026-09-17T13:16:13+07:00,dense-only,dense,paraphrase,23,0.435,0.783,0.870,0.592
+2026-09-17T13:16:13+07:00,dense-only,fts,all,58,0.121,0.241,0.241,0.172
+2026-09-17T13:16:13+07:00,dense-only,fts,verbatim,35,0.143,0.343,0.343,0.229
+2026-09-17T13:16:13+07:00,dense-only,fts,paraphrase,23,0.087,0.087,0.087,0.087
