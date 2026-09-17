@@ -3,6 +3,9 @@
 package test
 
 import (
+	"context"
+	"errors"
+
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/transaction"
 )
@@ -182,4 +185,86 @@ func (s *Suite) TestMissingImageReturnsErrNotFound() {
 
 	s.ErrorIs(err, domain.ErrNotFound)
 	s.Contains(err.Error(), "image 0")
+}
+
+var errRollback = errors.New("rollback")
+
+func (s *Suite) inRolledBackTX(body func(ctx context.Context)) {
+	err := transaction.Wrap(ctx, func(txCtx context.Context) error {
+		body(txCtx)
+
+		return errRollback
+	})
+
+	s.ErrorIs(err, errRollback)
+}
+
+func (s *Suite) TestRuntimeRoleStoresQueries() {
+	entry := domain.QueryLog{
+		Kind:             domain.QueryKindAnswer,
+		Query:            "как настроить сетку расписания",
+		Sections:         5,
+		TopSectionKey:    keyPasswords,
+		TopScore:         0.01639,
+		Degraded:         true,
+		Reason:           "llm disabled",
+		Model:            "deepseek/deepseek-v4-flash-0731",
+		PromptTokens:     4098,
+		CompletionTokens: 312,
+		TookMS:           1200,
+	}
+
+	s.inRolledBackTX(func(ctx context.Context) {
+		s.storedQueryMatches(ctx, entry)
+	})
+}
+
+func (s *Suite) storedQueryMatches(ctx context.Context, entry domain.QueryLog) {
+	s.NoError(s.repo.SaveQuery(ctx, entry))
+
+	var (
+		kind     string
+		query    string
+		sections int
+		topKey   string
+		degraded bool
+		reason   string
+		model    string
+		tookMS   int
+	)
+
+	err := transaction.TryExtractTX(ctx).
+		QueryRow(ctx, `select kind, query, sections, top_section_key, degraded, reason, model, took_ms
+			from queries order by id desc limit 1`).
+		Scan(&kind, &query, &sections, &topKey, &degraded, &reason, &model, &tookMS)
+
+	s.NoError(err)
+	s.Equal(entry.Kind, kind)
+	s.Equal(entry.Query, query)
+	s.Equal(entry.Sections, sections)
+	s.Equal(entry.TopSectionKey, topKey)
+	s.True(degraded)
+	s.Equal(entry.Reason, reason)
+	s.Equal(entry.Model, model)
+	s.Equal(entry.TookMS, tookMS)
+}
+
+func (s *Suite) TestEmptyOptionalFieldsBecomeNull() {
+	s.inRolledBackTX(func(ctx context.Context) {
+		s.NoError(s.repo.SaveQuery(ctx, domain.QueryLog{
+			Kind:  domain.QueryKindSearch,
+			Query: "пароль пользователя",
+		}))
+
+		var topKey, reason, model *string
+
+		err := transaction.TryExtractTX(ctx).
+			QueryRow(ctx, `select top_section_key, reason, model from queries order by id desc limit 1`).
+			Scan(&topKey, &reason, &model)
+
+		s.NoError(err)
+		s.Nil(topKey)
+		s.Nil(reason)
+		s.Nil(model)
+	})
 }

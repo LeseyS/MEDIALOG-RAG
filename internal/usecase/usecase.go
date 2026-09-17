@@ -12,6 +12,7 @@ type Postgres interface {
 	ImagesBySectionIDs(ctx context.Context, sectionIDs []int) (map[int][]domain.Image, error)
 	ImageByID(ctx context.Context, id int) (domain.Image, error)
 	ChunksBySectionIDs(ctx context.Context, sectionIDs []int) (map[int][]domain.Chunk, error)
+	SaveQuery(ctx context.Context, entry domain.QueryLog) error
 	Ping(ctx context.Context) error
 	SearchSections(ctx context.Context, params domain.SearchParams) ([]domain.ScoredKey, error)
 }

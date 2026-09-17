@@ -17,6 +17,8 @@ type fakePostgres struct {
 	requestedIDs [][]int
 	requestedKey []string
 	pingErr      error
+	saved        []domain.QueryLog
+	saveErr      error
 	chunks       map[int][]domain.Chunk
 	chunksErr    error
 	scored       []domain.ScoredKey
@@ -143,6 +145,12 @@ func (f *fakePostgres) ChunksBySectionIDs(_ context.Context, sectionIDs []int) (
 	}
 
 	return out, nil
+}
+
+func (f *fakePostgres) SaveQuery(_ context.Context, entry domain.QueryLog) error {
+	f.saved = append(f.saved, entry)
+
+	return f.saveErr
 }
 
 func (f *fakePostgres) Ping(_ context.Context) error {

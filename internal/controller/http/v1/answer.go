@@ -7,6 +7,7 @@ import (
 
 	"github.com/rs/zerolog/log"
 
+	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/render"
 )
@@ -50,6 +51,17 @@ func (h *Handlers) Answer(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.logAnswer(request.Query, answer, time.Since(started))
+	h.storeQuery(r, dto.QueryLogIn{
+		Kind:             domain.QueryKindAnswer,
+		Query:            request.Query,
+		Sections:         len(answer.Sections),
+		Degraded:         answer.Degraded,
+		Reason:           answer.Reason,
+		Model:            answer.Model,
+		PromptTokens:     answer.PromptTokens,
+		CompletionTokens: answer.CompletionTokens,
+		TookMS:           int(time.Since(started).Milliseconds()),
+	}, answer.Sections)
 
 	render.JSON(w, dto.NewAnswerResponse(answer), http.StatusOK)
 }
