@@ -146,9 +146,7 @@ MEDIALOG-RAG/
 ├── go.mod
 ├── .golangci.yml
 │
-├── cmd/                          # Go: композиция, логики нет
-│   ├── search/                   # CLI-поиск, отладка и демо
-│   └── server/                   # HTTP API + веб
+├── cmd/main.go                   # один бинарник, вызывает app.Run
 ├── config/                       # агрегат конфигурации из env
 ├── pkg/                          # привнесённый тулкит
 │   ├── httpserver/
@@ -157,16 +155,15 @@ MEDIALOG-RAG/
 │   ├── router/
 │   └── transaction/
 ├── internal/
+│   ├── app/                      # композиция: конфиг, пул, graceful shutdown
 │   ├── domain/                   # Section, Image, Hit, errors. Только stdlib.
-│   ├── usecase/
-│   │   ├── searching/            # порты + гибридный поиск, RRF, small-to-big
-│   │   └── answering/            # порты + сборка ответа через LLM
+│   ├── dto/                      # то, что usecase отдаёт наружу
+│   ├── usecase/                  # сценарии и порт Postgres
 │   ├── adapter/
-│   │   ├── postgres/             # запросы через pgx
-│   │   ├── embedder/             # HTTP-клиент к сайдкару + фейк для тестов
-│   │   └── openrouter/
-│   └── controller/
-│       └── http/v1/              # роутинг, хендлеры, DTO
+│   │   ├── postgres/             # чтение разделов и картинок
+│   │   └── openrouter/           # B6
+│   └── controller/http/v1/       # B4
+├── test/integration/             # тесты против живой БД, тег integration
 ├── eval/
 │   ├── questions.yaml
 │   └── run_eval.go
@@ -617,7 +614,7 @@ WITH vec AS (... ORDER BY embedding <=> $1 LIMIT 50),
 - опциональный фильтр по модулю, если он определяется из вопроса;
 - **деградация:** сайдкар недоступен → только FTS, а не отказ.
 
-`cmd/search` печатает top-5 разделов с breadcrumbs и ссылками. Это уже рабочий инструмент, который можно показать людям.
+Отладочный вывод top-5 разделов с breadcrumbs и ссылками — через `make run` или временный тест, отдельного бинарника `cmd/search` нет: `cmd/` это один `main.go`. Полноценный интерфейс появится в B4 и B5.
 
 **Готово, когда** recall@5 ≥ 0.85 на наборе из B3.
 
@@ -647,7 +644,7 @@ WITH vec AS (... ORDER BY embedding <=> $1 LIMIT 50),
 
 Подключается только после того, как поиск измерен и работает.
 
-- Клиент в `internal/adapter/openrouter`, сценарий в `internal/usecase/answering`.
+- Клиент в `internal/adapter/openrouter`, сценарий — метод `UseCase` в `internal/usecase`.
 - В контекст — top-3..5 **разделов целиком** (не чанков). Small-to-big окупается именно здесь: модель видит процедуру от начала до конца.
 - Промпт на русском: отвечать только по контексту; при нехватке данных прямо сказать и предложить разделы.
 - **Ссылки на разделы обязательны** в каждом ответе.
