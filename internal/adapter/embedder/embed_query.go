@@ -49,7 +49,7 @@ func (e *Embedder) EmbedQuery(ctx context.Context, text string) ([]float32, erro
 		return nil, fmt.Errorf("call embedder: %w", err)
 	}
 
-	defer resp.Body.Close()
+	defer resp.Body.Close() //nolint:errcheck
 
 	if resp.StatusCode != http.StatusOK {
 		detail := errorDetail(resp.Body)

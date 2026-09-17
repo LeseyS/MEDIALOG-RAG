@@ -30,11 +30,7 @@ type fakeEmbedder struct {
 func (f *fakeEmbedder) EmbedQuery(_ context.Context, text string) ([]float32, error) {
 	f.texts = append(f.texts, text)
 
-	if f.err != nil {
-		return nil, f.err
-	}
-
-	return f.vector, nil
+	return f.vector, f.err
 }
 
 func (f *fakePostgres) SectionByKey(_ context.Context, key string) (domain.Section, error) {
