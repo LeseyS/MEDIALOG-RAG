@@ -39,6 +39,7 @@ func (uc *UseCase) SectionsByKeys(ctx context.Context, keys []string) ([]dto.Sec
 	out := make([]dto.SectionsByKeysOut, 0, len(sections))
 	for _, section := range sortSection {
 		out = append(out, dto.SectionsByKeysOut{
+			SectionID:   section.ID,
 			Title:       section.Title,
 			Key:         section.Key,
 			Breadcrumbs: section.Breadcrumbs,

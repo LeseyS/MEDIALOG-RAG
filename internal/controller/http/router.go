@@ -9,14 +9,15 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/logger"
 )
 
-func Router(r *chi.Mux, uc *usecase.UseCase, search config.Search, help config.Help) {
-	handlers := v1.New(uc, search, help)
+func Router(r *chi.Mux, uc *usecase.UseCase, search config.Search, help config.Help, llm config.LLM) {
+	handlers := v1.New(uc, search, help, llm)
 
 	r.Route("/api", func(r chi.Router) {
 		r.Use(logger.Middleware)
 
 		r.Route("/v1", func(r chi.Router) {
 			r.Post("/search", handlers.SearchSections)
+			r.Post("/answer", handlers.Answer)
 			r.Get("/images/{id}", handlers.ImageByID)
 			r.Get("/health", handlers.Health)
 		})

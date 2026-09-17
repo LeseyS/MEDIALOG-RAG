@@ -15,15 +15,17 @@ type SearchSettingsIn struct {
 }
 
 type SearchSectionsOut struct {
-	Key         string
-	Title       string
-	Breadcrumbs []string
-	Markdown    string
-	SourcePath  string
-	ChmLink     string
-	Version     string
-	Images      []domain.Image
-	Score       float64
+	SectionID    int
+	ChunkOrdinal int
+	Key          string
+	Title        string
+	Breadcrumbs  []string
+	Markdown     string
+	SourcePath   string
+	ChmLink      string
+	Version      string
+	Images       []domain.Image
+	Score        float64
 }
 
 type SearchRequest struct {

@@ -61,7 +61,7 @@ func TestSearchReturnsSectionsInRankedOrder(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			uc := usecase.New(fakeWithHits(tt.hits...), &fakeEmbedder{vector: []float32{0.1, 0.2}})
+			uc := usecase.New(fakeWithHits(tt.hits...), &fakeEmbedder{vector: []float32{0.1, 0.2}}, &fakeLLM{})
 
 			got, err := uc.SearchSections(context.Background(), "пароль пользователя", searchSettings)
 			if err != nil {
@@ -88,7 +88,7 @@ func TestSearchKeepsScoreWithItsOwnSection(t *testing.T) {
 		{Key: "actionlog", Score: 0.01471},
 	}
 
-	uc := usecase.New(fakeWithHits(hits...), &fakeEmbedder{vector: []float32{0.1, 0.2}})
+	uc := usecase.New(fakeWithHits(hits...), &fakeEmbedder{vector: []float32{0.1, 0.2}}, &fakeLLM{})
 
 	got, err := uc.SearchSections(context.Background(), "пароль пользователя", searchSettings)
 	if err != nil {
@@ -108,6 +108,7 @@ func TestSearchCarriesSectionPayload(t *testing.T) {
 	uc := usecase.New(
 		fakeWithHits(domain.ScoredKey{Key: "actionlog", Score: 0.01639}),
 		&fakeEmbedder{vector: []float32{0.1, 0.2}},
+		&fakeLLM{},
 	)
 
 	got, err := uc.SearchSections(context.Background(), "протоколирование", searchSettings)
@@ -143,7 +144,7 @@ func TestSearchSendsQueryAndSettingsToStorage(t *testing.T) {
 	fake := fakeWithHits(domain.ScoredKey{Key: "passwords", Score: 0.01639})
 	embedder := &fakeEmbedder{vector: []float32{0.5, -0.25, 0.125}}
 
-	uc := usecase.New(fake, embedder)
+	uc := usecase.New(fake, embedder, &fakeLLM{})
 
 	if _, err := uc.SearchSections(context.Background(), "  пароль пользователя  ", searchSettings); err != nil {
 		t.Fatalf("want no error, got %v", err)
@@ -183,7 +184,7 @@ func TestSearchSendsQueryAndSettingsToStorage(t *testing.T) {
 func TestSearchFallsBackToFullTextWhenEmbedderFails(t *testing.T) {
 	fake := fakeWithHits(domain.ScoredKey{Key: "passwords", Score: 0.01639})
 
-	uc := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1, 0.2}, err: domain.ErrEmbedderUnavailable})
+	uc := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1, 0.2}, err: domain.ErrEmbedderUnavailable}, &fakeLLM{})
 
 	got, err := uc.SearchSections(context.Background(), "пароль пользователя", searchSettings)
 	if err != nil {
@@ -247,7 +248,7 @@ func TestSearchRejectsBadInput(t *testing.T) {
 			fake := fakeWithHits(domain.ScoredKey{Key: "passwords", Score: 0.01639})
 			embedder := &fakeEmbedder{vector: []float32{0.1}}
 
-			_, err := usecase.New(fake, embedder).SearchSections(context.Background(), tt.query, tt.settings)
+			_, err := usecase.New(fake, embedder, &fakeLLM{}).SearchSections(context.Background(), tt.query, tt.settings)
 			if !errors.Is(err, tt.want) {
 				t.Errorf("error = %v, want %v", err, tt.want)
 			}
@@ -266,7 +267,7 @@ func TestSearchRejectsBadInput(t *testing.T) {
 func TestSearchWithoutHitsReadsNothing(t *testing.T) {
 	fake := fakeWithHits()
 
-	got, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}).
+	got, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, &fakeLLM{}).
 		SearchSections(context.Background(), "не существующий запрос", searchSettings)
 	if err != nil {
 		t.Fatalf("want no error, got %v", err)
@@ -296,7 +297,7 @@ func TestSearchPropagatesErrors(t *testing.T) {
 			fake := fakeWithHits(domain.ScoredKey{Key: "passwords", Score: 0.01639})
 			tt.setup(fake)
 
-			_, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}).
+			_, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, &fakeLLM{}).
 				SearchSections(context.Background(), "пароль", searchSettings)
 			if !errors.Is(err, errAdapter) {
 				t.Errorf("error = %v, want wrapped adapter failure", err)

@@ -53,7 +53,7 @@ func (s *Suite) SetupSuite() {
 
 	s.pool = pool
 	s.repo = postgres.New()
-	s.useCase = usecase.New(s.repo, offlineEmbedder{})
+	s.useCase = usecase.New(s.repo, offlineEmbedder{}, offlineLLM{})
 }
 
 func (s *Suite) TearDownSuite() {
@@ -74,6 +74,12 @@ func (offlineEmbedder) EmbedQuery(context.Context, string) ([]float32, error) {
 
 func (offlineEmbedder) Health(context.Context) (domain.EmbedderInfo, error) {
 	return domain.EmbedderInfo{}, domain.ErrEmbedderUnavailable
+}
+
+type offlineLLM struct{}
+
+func (offlineLLM) Complete(context.Context, string, string) (domain.Completion, error) {
+	return domain.Completion{}, domain.ErrLLMUnavailable
 }
 
 func env(name, fallback string) string {

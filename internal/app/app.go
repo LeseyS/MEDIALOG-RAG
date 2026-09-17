@@ -12,6 +12,7 @@ import (
 
 	"github.com/LeseyS/MEDIALOG-RAG/config"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/embedder"
+	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/openrouter"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/postgres"
 	controller "github.com/LeseyS/MEDIALOG-RAG/internal/controller/http"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
@@ -37,7 +38,7 @@ func Run(ctx context.Context) error {
 
 	transaction.Init(pgPool)
 
-	uc := usecase.New(postgres.New(), embedder.New(cfg.Embedder))
+	uc := usecase.New(postgres.New(), embedder.New(cfg.Embedder), openrouter.New(cfg.LLM))
 
 	if query := strings.Join(os.Args[1:], " "); query != "" {
 		return search(ctx, uc, query, dto.SearchSettingsIn{
@@ -48,7 +49,7 @@ func Run(ctx context.Context) error {
 	}
 
 	mux := router.New()
-	controller.Router(mux, uc, cfg.Search, cfg.Help)
+	controller.Router(mux, uc, cfg.Search, cfg.Help, cfg.LLM)
 
 	server, err := httpserver.New(ctx, mux, cfg.HTTPServer)
 	if err != nil {

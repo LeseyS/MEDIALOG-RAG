@@ -9,12 +9,14 @@ type Handlers struct {
 	useCase *usecase.UseCase
 	search  config.Search
 	help    config.Help
+	llm     config.LLM
 }
 
-func New(uc *usecase.UseCase, search config.Search, help config.Help) *Handlers {
+func New(uc *usecase.UseCase, search config.Search, help config.Help, llm config.LLM) *Handlers {
 	return &Handlers{
 		useCase: uc,
 		search:  search,
 		help:    help,
+		llm:     llm,
 	}
 }

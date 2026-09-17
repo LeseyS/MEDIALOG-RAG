@@ -39,11 +39,16 @@ type Search struct {
 }
 
 type LLM struct {
-	Enabled     bool          `default:"false" envconfig:"LLM_ENABLED"`
-	Model       string        `envconfig:"LLM_MODEL"`
-	APIKey      string        `envconfig:"OPENROUTER_API_KEY"`
-	Timeout     time.Duration `default:"60s"   envconfig:"LLM_TIMEOUT"`
-	MaxSections int           `default:"5"     envconfig:"LLM_MAX_SECTIONS"`
+	Enabled      bool          `default:"false"                          envconfig:"LLM_ENABLED"`
+	Model        string        `envconfig:"LLM_MODEL"`
+	APIKey       string        `envconfig:"OPENROUTER_API_KEY"`
+	URL          string        `default:"https://openrouter.ai/api/v1"   envconfig:"OPENROUTER_URL"`
+	Timeout      time.Duration `default:"60s"                            envconfig:"LLM_TIMEOUT"`
+	MaxSections  int           `default:"5"                              envconfig:"LLM_MAX_SECTIONS"`
+	MaxTokens    int           `default:"1200"                           envconfig:"LLM_MAX_TOKENS"`
+	ContextChars int           `default:"6000"                           envconfig:"LLM_CONTEXT_CHARS"`
+	Reasoning    bool          `default:"false"                          envconfig:"LLM_REASONING"`
+	Temperature  float64       `default:"0.2"                            envconfig:"LLM_TEMPERATURE"`
 }
 
 type Help struct {

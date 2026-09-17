@@ -9,6 +9,7 @@ type SearchParams struct {
 }
 
 type ScoredKey struct {
-	Key   string
-	Score float64
+	Key          string
+	Score        float64
+	ChunkOrdinal int
 }

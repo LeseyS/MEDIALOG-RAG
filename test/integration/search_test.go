@@ -3,6 +3,8 @@
 package test
 
 import (
+	"strings"
+
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
 )
@@ -191,4 +193,64 @@ func (s *Suite) TestSearchRejectsBadInput() {
 
 	_, err = s.useCase.SearchSections(ctx, "пароль", dto.SearchSettingsIn{})
 	s.ErrorIs(err, domain.ErrInvalidSearchSettings)
+}
+
+func (s *Suite) TestSearchReportsTheMatchedChunk() {
+	const longSection = "vts_templates_fields_mediafin_q"
+
+	hits, err := s.repo.SearchSections(ctx, domain.SearchParams{
+		Vector:         s.chunkVector(longSection),
+		CandidateLimit: candidateLimit,
+		TopK:           topK,
+		RRFConstant:    rrfConstant,
+	})
+
+	s.NoError(err)
+	s.Equal(longSection, hits[0].Key)
+	s.Zero(hits[0].ChunkOrdinal)
+
+	section, err := s.repo.SectionByKey(ctx, longSection)
+	s.NoError(err)
+
+	chunks, err := s.repo.ChunksBySectionIDs(ctx, []int{section.ID})
+	s.NoError(err)
+	s.NotEmpty(chunks[section.ID])
+
+	for i, chunk := range chunks[section.ID] {
+		s.Equal(i, chunk.Ordinal, "chunks must come back ordered by ordinal")
+		s.Equal(section.ID, chunk.SectionID)
+		s.NotEmpty(chunk.Text)
+	}
+
+	window := domain.WindowAround(chunks[section.ID], hits[0].ChunkOrdinal, 6000)
+
+	s.NotEmpty(window)
+	s.LessOrEqual(len([]rune(window)), 6000)
+	s.Less(len([]rune(window)), len([]rune(section.Markdown)))
+}
+
+func (s *Suite) TestWindowMergesOverlappingChunksWithoutRepeats() {
+	section, err := s.repo.SectionByKey(ctx, keyPasswords)
+	s.NoError(err)
+
+	chunks, err := s.repo.ChunksBySectionIDs(ctx, []int{section.ID})
+	s.NoError(err)
+	s.Greater(len(chunks[section.ID]), 1)
+
+	window := domain.WindowAround(chunks[section.ID], 0, 100000)
+	s.NotEmpty(window)
+
+	seen := make(map[string]bool)
+
+	for _, paragraph := range strings.Split(window, "\n\n") {
+		s.False(seen[paragraph], "paragraph repeated in the window: %.60s", paragraph)
+		seen[paragraph] = true
+	}
+
+	s.Equal(1, strings.Count(window, section.BreadcrumbPath()),
+		"the breadcrumb header of every chunk must be kept once")
+
+	s.Contains(window, "SYS_PASSWORD_HISTORY")
+	s.Contains(window, "SYS_PASSWORD_EXPIRY")
+	s.Less(len([]rune(window)), len([]rune(section.Markdown))+len([]rune(section.BreadcrumbPath()))+len(chunks[section.ID])*10)
 }

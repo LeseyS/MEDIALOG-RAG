@@ -17,9 +17,31 @@ type fakePostgres struct {
 	requestedIDs [][]int
 	requestedKey []string
 	pingErr      error
+	chunks       map[int][]domain.Chunk
+	chunksErr    error
 	scored       []domain.ScoredKey
 	searchErr    error
 	searchParams []domain.SearchParams
+}
+
+type fakeLLM struct {
+	completion domain.Completion
+	err        error
+	system     string
+	user       string
+	calls      int
+}
+
+func (f *fakeLLM) Complete(_ context.Context, system, user string) (domain.Completion, error) {
+	f.calls++
+	f.system = system
+	f.user = user
+
+	if f.err != nil {
+		return domain.Completion{}, f.err
+	}
+
+	return f.completion, nil
 }
 
 type fakeEmbedder struct {
@@ -90,6 +112,22 @@ func (f *fakePostgres) ImagesBySectionIDs(_ context.Context, ids []int) (map[int
 	}
 
 	return result, nil
+}
+
+func (f *fakePostgres) ChunksBySectionIDs(_ context.Context, sectionIDs []int) (map[int][]domain.Chunk, error) {
+	if f.chunksErr != nil {
+		return nil, f.chunksErr
+	}
+
+	out := make(map[int][]domain.Chunk, len(sectionIDs))
+
+	for _, id := range sectionIDs {
+		if chunks, ok := f.chunks[id]; ok {
+			out[id] = chunks
+		}
+	}
+
+	return out, nil
 }
 
 func (f *fakePostgres) Ping(_ context.Context) error {

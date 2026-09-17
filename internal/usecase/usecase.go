@@ -11,6 +11,7 @@ type Postgres interface {
 	SectionsByKeys(ctx context.Context, keys []string) ([]domain.Section, error)
 	ImagesBySectionIDs(ctx context.Context, sectionIDs []int) (map[int][]domain.Image, error)
 	ImageByID(ctx context.Context, id int) (domain.Image, error)
+	ChunksBySectionIDs(ctx context.Context, sectionIDs []int) (map[int][]domain.Chunk, error)
 	Ping(ctx context.Context) error
 	SearchSections(ctx context.Context, params domain.SearchParams) ([]domain.ScoredKey, error)
 }
@@ -20,14 +21,20 @@ type Embedder interface {
 	Health(ctx context.Context) (domain.EmbedderInfo, error)
 }
 
+type LLM interface {
+	Complete(ctx context.Context, system, user string) (domain.Completion, error)
+}
+
 type UseCase struct {
 	postgres Postgres
 	embedder Embedder
+	llm      LLM
 }
 
-func New(postgres Postgres, embedder Embedder) *UseCase {
+func New(postgres Postgres, embedder Embedder, llm LLM) *UseCase {
 	return &UseCase{
 		postgres: postgres,
 		embedder: embedder,
+		llm:      llm,
 	}
 }

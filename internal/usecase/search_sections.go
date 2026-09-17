@@ -44,11 +44,11 @@ func (uc *UseCase) SearchSections(ctx context.Context, query string, settings dt
 	}
 
 	keys := make([]string, 0, len(scored))
-	scoreByKey := make(map[string]float64, len(scored))
+	hitByKey := make(map[string]domain.ScoredKey, len(scored))
 
-	for _, key := range scored {
-		keys = append(keys, key.Key)
-		scoreByKey[key.Key] = key.Score
+	for _, hit := range scored {
+		keys = append(keys, hit.Key)
+		hitByKey[hit.Key] = hit
 	}
 
 	sections, err := uc.SectionsByKeys(ctx, keys)
@@ -60,15 +60,17 @@ func (uc *UseCase) SearchSections(ctx context.Context, query string, settings dt
 
 	for _, section := range sections {
 		out = append(out, dto.SearchSectionsOut{
-			Key:         section.Key,
-			Title:       section.Title,
-			Breadcrumbs: section.Breadcrumbs,
-			Markdown:    section.Markdown,
-			SourcePath:  section.SourcePath,
-			ChmLink:     section.ChmLink,
-			Version:     section.Version,
-			Images:      section.Images,
-			Score:       scoreByKey[section.Key],
+			Key:          section.Key,
+			Title:        section.Title,
+			Breadcrumbs:  section.Breadcrumbs,
+			Markdown:     section.Markdown,
+			SourcePath:   section.SourcePath,
+			ChmLink:      section.ChmLink,
+			Version:      section.Version,
+			Images:       section.Images,
+			Score:        hitByKey[section.Key].Score,
+			SectionID:    section.SectionID,
+			ChunkOrdinal: hitByKey[section.Key].ChunkOrdinal,
 		})
 	}
 

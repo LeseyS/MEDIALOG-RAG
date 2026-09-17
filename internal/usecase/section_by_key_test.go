@@ -11,7 +11,7 @@ import (
 )
 
 func TestSectionByKeyCopiesSectionFields(t *testing.T) {
-	got, err := usecase.New(newFake(), &fakeEmbedder{}).SectionByKey(context.Background(), "passwords")
+	got, err := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{}).SectionByKey(context.Background(), "passwords")
 	if err != nil {
 		t.Fatalf("want no error, got %v", err)
 	}
@@ -49,7 +49,7 @@ func TestSectionByKeyReturnsOwnImages(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := usecase.New(newFake(), &fakeEmbedder{}).SectionByKey(context.Background(), tt.key)
+			got, err := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{}).SectionByKey(context.Background(), tt.key)
 			if err != nil {
 				t.Fatalf("want no error, got %v", err)
 			}
@@ -69,7 +69,7 @@ func TestSectionByKeyReturnsOwnImages(t *testing.T) {
 func TestSectionByKeyFetchesImagesOfOneSection(t *testing.T) {
 	fake := newFake()
 
-	if _, err := usecase.New(fake, &fakeEmbedder{}).SectionByKey(context.Background(), "actionlog"); err != nil {
+	if _, err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}).SectionByKey(context.Background(), "actionlog"); err != nil {
 		t.Fatalf("want no error, got %v", err)
 	}
 
@@ -115,7 +115,7 @@ func TestSectionByKeyPropagatesErrors(t *testing.T) {
 				tt.setup(fake)
 			}
 
-			_, err := usecase.New(fake, &fakeEmbedder{}).SectionByKey(context.Background(), tt.key)
+			_, err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}).SectionByKey(context.Background(), tt.key)
 			if !errors.Is(err, tt.want) {
 				t.Errorf("error = %v, want wrapped %v", err, tt.want)
 			}
