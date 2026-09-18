@@ -6,7 +6,7 @@ export
 endif
 
 DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/medialog?sslmode=disable
-MIGRATIONS_DIR := migrations
+MIGRATIONS_DIR := python/migrations
 BIN_DIR := bin
 
 PYTHON_DIR := python

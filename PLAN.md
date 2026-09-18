@@ -129,7 +129,7 @@ Qdrant начинает выигрывать от сотен тысяч доку
 | | |
 |---|---|
 | БД | PostgreSQL 16 + pgvector |
-| Миграции | `golang-migrate/migrate`, нейтральный каталог `migrations/` |
+| Миграции | `golang-migrate/migrate`, каталог `python/migrations/`, владелец — prep-часть |
 | Оркестрация | Docker Compose |
 
 ---
@@ -186,7 +186,7 @@ MEDIALOG-RAG/
 │   └── tests/
 │       └── testdata/             # 15 реальных страниц, .hhc и .hhk
 │
-├── migrations/                   # *.up.sql / *.down.sql, ничья территория
+├── python/migrations/            # *.up.sql / *.down.sql, владелец схемы
 ├── data/                         # в .gitignore
 └── medialog_help/                # в .gitignore
 

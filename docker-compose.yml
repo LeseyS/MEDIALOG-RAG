@@ -24,7 +24,7 @@ services:
       postgres:
         condition: service_healthy
     volumes:
-      - ./migrations:/migrations:ro
+      - ./python/migrations:/migrations:ro
     command:
       - -path=/migrations
       - -database=postgres://${POSTGRES_SUPERUSER:-postgres}:${POSTGRES_SUPERPASSWORD:-postgres}@postgres:5432/${POSTGRES_DB_NAME:-medialog}?sslmode=disable
