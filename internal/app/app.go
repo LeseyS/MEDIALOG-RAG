@@ -49,7 +49,7 @@ func Run(ctx context.Context) error {
 	}
 
 	mux := router.New()
-	controller.Router(mux, uc, cfg.Search, cfg.Help, cfg.LLM)
+	controller.Router(mux, uc, cfg)
 
 	server, err := httpserver.New(ctx, mux, cfg.HTTPServer)
 	if err != nil {

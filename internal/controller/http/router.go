@@ -1,19 +1,28 @@
 package http
 
 import (
-	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
+	"net/http"
+	"slices"
+
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/cors"
+	"github.com/rs/zerolog/log"
 
 	"github.com/LeseyS/MEDIALOG-RAG/config"
 	v1 "github.com/LeseyS/MEDIALOG-RAG/internal/controller/http/v1"
+	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/logger"
 )
 
-func Router(r *chi.Mux, uc *usecase.UseCase, search config.Search, help config.Help, llm config.LLM) {
-	handlers := v1.New(uc, search, help, llm)
+func Router(r *chi.Mux, uc *usecase.UseCase, cfg config.Config) {
+	handlers := v1.New(uc, cfg.Search, cfg.Help, cfg.LLM)
 
 	r.Route("/api", func(r chi.Router) {
 		r.Use(logger.Middleware)
+
+		if len(cfg.CORS.AllowedOrigins) > 0 {
+			r.Use(crossOrigin(cfg.CORS))
+		}
 
 		r.Route("/v1", func(r chi.Router) {
 			r.Post("/search", handlers.SearchSections)
@@ -21,5 +30,19 @@ func Router(r *chi.Mux, uc *usecase.UseCase, search config.Search, help config.H
 			r.Get("/images/{id}", handlers.ImageByID)
 			r.Get("/health", handlers.Health)
 		})
+	})
+}
+
+func crossOrigin(cfg config.CORS) func(http.Handler) http.Handler {
+	if slices.Contains(cfg.AllowedOrigins, "*") {
+		log.Warn().Msg("controller: cors allows any origin")
+	}
+
+	return cors.Handler(cors.Options{
+		AllowedOrigins:   cfg.AllowedOrigins,
+		AllowedMethods:   []string{http.MethodGet, http.MethodPost, http.MethodOptions},
+		AllowedHeaders:   []string{"Accept", "Content-Type"},
+		AllowCredentials: false,
+		MaxAge:           300,
 	})
 }

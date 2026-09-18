@@ -19,10 +19,15 @@ type Config struct {
 	Postgres   postgres.Config
 	HTTPServer httpserver.Config
 
+	CORS     CORS
 	Embedder Embedder
 	Search   Search
 	LLM      LLM
 	Help     Help
+}
+
+type CORS struct {
+	AllowedOrigins []string `envconfig:"CORS_ALLOWED_ORIGINS"`
 }
 
 type Embedder struct {
@@ -79,6 +84,12 @@ func New() (Config, error) {
 }
 
 func (c Config) Validate() error {
+	for _, origin := range c.CORS.AllowedOrigins {
+		if origin == "" {
+			return errors.New("cors allowed origins contain an empty value")
+		}
+	}
+
 	if c.Embedder.Dim <= 0 {
 		return errors.New("embedder dim must be positive")
 	}
