@@ -4,6 +4,7 @@ package test
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
@@ -15,16 +16,20 @@ var liveAuthSettings = dto.AuthSettingsIn{
 	SessionTTL:        time.Hour,
 }
 
+func uniqueEmail(name string) string {
+	return fmt.Sprintf("%s+%d@clinic.ru", name, time.Now().UnixNano())
+}
+
 func (s *Suite) TestRegisteredUserCanOpenAndCloseASession() {
 	s.inRolledBackTX(func(ctx context.Context) {
 		session, err := s.useCase.Register(ctx,
-			dto.CredentialsIn{Email: "ivanov@clinic.ru", Password: "длинный пароль"}, liveAuthSettings)
+			dto.CredentialsIn{Email: uniqueEmail("ivanov"), Password: "длинный пароль"}, liveAuthSettings)
 		s.NoError(err)
 		s.NotEmpty(session.Token)
 
 		user, err := s.useCase.UserBySession(ctx, session.Token)
 		s.NoError(err)
-		s.Equal("ivanov@clinic.ru", user.Email)
+		s.Equal(session.User.Email, user.Email)
 		s.Positive(user.ID)
 
 		s.NoError(s.useCase.Logout(ctx, session.Token))
@@ -36,7 +41,7 @@ func (s *Suite) TestRegisteredUserCanOpenAndCloseASession() {
 
 func (s *Suite) TestSecondRegistrationWithTheSameEmailIsRejected() {
 	s.inRolledBackTX(func(ctx context.Context) {
-		credentials := dto.CredentialsIn{Email: "petrov@clinic.ru", Password: "длинный пароль"}
+		credentials := dto.CredentialsIn{Email: uniqueEmail("petrov"), Password: "длинный пароль"}
 
 		_, err := s.useCase.Register(ctx, credentials, liveAuthSettings)
 		s.NoError(err)
@@ -48,11 +53,13 @@ func (s *Suite) TestSecondRegistrationWithTheSameEmailIsRejected() {
 
 func (s *Suite) TestPasswordIsNotStoredInPlainText() {
 	s.inRolledBackTX(func(ctx context.Context) {
+		email := uniqueEmail("sidorov")
+
 		_, err := s.useCase.Register(ctx,
-			dto.CredentialsIn{Email: "sidorov@clinic.ru", Password: "длинный пароль"}, liveAuthSettings)
+			dto.CredentialsIn{Email: email, Password: "длинный пароль"}, liveAuthSettings)
 		s.NoError(err)
 
-		user, err := s.repo.UserByEmail(ctx, "sidorov@clinic.ru")
+		user, err := s.repo.UserByEmail(ctx, email)
 		s.NoError(err)
 		s.NotEqual("длинный пароль", user.PasswordHash)
 		s.True(len(user.PasswordHash) > 50, "хеш bcrypt длиннее полусотни символов")
@@ -65,7 +72,7 @@ func (s *Suite) TestExpiredSessionDoesNotAuthenticate() {
 		settings.SessionTTL = -time.Minute
 
 		session, err := s.useCase.Register(ctx,
-			dto.CredentialsIn{Email: "expired@clinic.ru", Password: "длинный пароль"}, settings)
+			dto.CredentialsIn{Email: uniqueEmail("expired"), Password: "длинный пароль"}, settings)
 		s.NoError(err)
 
 		_, err = s.useCase.UserBySession(ctx, session.Token)
@@ -76,11 +83,11 @@ func (s *Suite) TestExpiredSessionDoesNotAuthenticate() {
 func (s *Suite) TestHistoryShowsOnlyOwnQuestions() {
 	s.inRolledBackTX(func(ctx context.Context) {
 		first, err := s.useCase.Register(ctx,
-			dto.CredentialsIn{Email: "first@clinic.ru", Password: "длинный пароль"}, liveAuthSettings)
+			dto.CredentialsIn{Email: uniqueEmail("first"), Password: "длинный пароль"}, liveAuthSettings)
 		s.NoError(err)
 
 		second, err := s.useCase.Register(ctx,
-			dto.CredentialsIn{Email: "second@clinic.ru", Password: "длинный пароль"}, liveAuthSettings)
+			dto.CredentialsIn{Email: uniqueEmail("second"), Password: "длинный пароль"}, liveAuthSettings)
 		s.NoError(err)
 
 		for _, entry := range []domain.QueryLog{
