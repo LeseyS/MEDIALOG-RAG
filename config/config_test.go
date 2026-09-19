@@ -5,10 +5,15 @@ import (
 	"time"
 
 	"github.com/LeseyS/MEDIALOG-RAG/config"
+	"github.com/LeseyS/MEDIALOG-RAG/pkg/httpserver"
 )
 
 func validConfig() config.Config {
 	return config.Config{
+		HTTPServer: httpserver.Config{
+			ReadTimeout:  20 * time.Second,
+			WriteTimeout: 90 * time.Second,
+		},
 		Embedder: config.Embedder{Dim: 1024},
 		Search:   config.Search{CandidateLimit: 50, TopK: 5, RRFConstant: 60},
 		LLM:      config.LLM{Enabled: false},
@@ -33,7 +38,7 @@ func TestValidate(t *testing.T) {
 		{
 			name: "valid config with llm enabled",
 			mutate: func(c *config.Config) {
-				c.LLM = config.LLM{Enabled: true, Model: "some/model", APIKey: "key"}
+				c.LLM = config.LLM{Enabled: true, Model: "some/model", APIKey: "key", Timeout: 60 * time.Second}
 			},
 		},
 		{
@@ -64,6 +69,20 @@ func TestValidate(t *testing.T) {
 				c.LLM = config.LLM{Enabled: true, Model: "some/model"}
 			},
 			wantErr: true,
+		},
+		{
+			name: "llm may answer longer than the server is willing to write",
+			mutate: func(c *config.Config) {
+				c.LLM = config.LLM{Enabled: true, Model: "some/model", APIKey: "key", Timeout: 120 * time.Second}
+			},
+			wantErr: true,
+		},
+		{
+			name: "long llm timeout is fine when the server waits longer",
+			mutate: func(c *config.Config) {
+				c.LLM = config.LLM{Enabled: true, Model: "some/model", APIKey: "key", Timeout: 120 * time.Second}
+				c.HTTPServer.WriteTimeout = 150 * time.Second
+			},
 		},
 	}
 

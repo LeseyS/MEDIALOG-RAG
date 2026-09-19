@@ -12,7 +12,9 @@ import (
 )
 
 type Config struct {
-	Port string `default:"8080" envconfig:"HTTP_PORT"`
+	Port         string        `default:"8080" envconfig:"HTTP_PORT"`
+	ReadTimeout  time.Duration `default:"20s"  envconfig:"HTTP_READ_TIMEOUT"`
+	WriteTimeout time.Duration `default:"90s"  envconfig:"HTTP_WRITE_TIMEOUT"`
 }
 
 type Server struct {
@@ -32,8 +34,8 @@ func New(ctx context.Context, handler http.Handler, c Config) (*Server, error) {
 
 	httpServer := &http.Server{
 		Handler:      handler,
-		ReadTimeout:  20 * time.Second,
-		WriteTimeout: 20 * time.Second,
+		ReadTimeout:  c.ReadTimeout,
+		WriteTimeout: c.WriteTimeout,
 		Addr:         address,
 	}
 

@@ -135,5 +135,9 @@ func (c Config) Validate() error {
 		return errors.New("llm enabled but openrouter api key is empty")
 	}
 
+	if c.LLM.Enabled && c.HTTPServer.WriteTimeout <= c.LLM.Timeout {
+		return errors.New("http write timeout must exceed llm timeout")
+	}
+
 	return nil
 }
