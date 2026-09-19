@@ -1,0 +1,114 @@
+name: medialog
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERPASSWORD:?set a superuser password}
+      POSTGRES_DB: ${POSTGRES_DB_NAME:-medialog}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_SUPERUSER:-postgres} -d ${POSTGRES_DB_NAME:-medialog}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    image: migrate/migrate:v4.20.1
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ../../MIS-RAG-PREP/migrations:/migrations:ro
+    command:
+      - -path=/migrations
+      - -database=postgres://${POSTGRES_SUPERUSER:-postgres}:${POSTGRES_SUPERPASSWORD}@postgres:5432/${POSTGRES_DB_NAME:-medialog}?sslmode=disable
+      - up
+    restart: "no"
+
+  db-roles:
+    image: pgvector/pgvector:pg16
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGPASSWORD: ${POSTGRES_SUPERPASSWORD}
+    entrypoint:
+      - psql
+      - -v
+      - ON_ERROR_STOP=1
+      - -U
+      - ${POSTGRES_SUPERUSER:-postgres}
+      - -h
+      - postgres
+      - -d
+      - ${POSTGRES_DB_NAME:-medialog}
+      - -c
+      - ALTER ROLE medialog_prep PASSWORD '${POSTGRES_PREP_PASSWORD:?set a prep role password}'
+      - -c
+      - ALTER ROLE medialog_rt PASSWORD '${POSTGRES_PASSWORD:?set a runtime role password}'
+    restart: "no"
+
+  embedder:
+    build: ../../MIS-RAG-PREP
+    environment:
+      MEDIALOG_EMBEDDING_MODEL: ${MEDIALOG_EMBEDDING_MODEL:-deepvk/USER-bge-m3}
+      MEDIALOG_EMBEDDING_BATCH: ${MEDIALOG_EMBEDDING_BATCH:-16}
+    volumes:
+      - models:/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 300s
+    restart: unless-stopped
+
+  api:
+    build: ..
+    depends_on:
+      db-roles:
+        condition: service_completed_successfully
+      embedder:
+        condition: service_started
+    environment:
+      LOGGER_LEVEL: ${LOGGER_LEVEL:-info}
+      LOGGER_PRETTY_CONSOLE: "false"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB_NAME: ${POSTGRES_DB_NAME:-medialog}
+      POSTGRES_USER: ${POSTGRES_RUNTIME_USER:-medialog_rt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      EMBEDDER_URL: http://embedder:8081
+      HELP_IMAGES_DIR: /data/images
+      HELP_SOURCE_DIR: /data/help
+      AUTH_ALLOWED_EMAIL_DOMAINS: ${AUTH_ALLOWED_EMAIL_DOMAINS:-}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      LLM_ENABLED: ${LLM_ENABLED:-false}
+      LLM_MODEL: ${LLM_MODEL:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      SEARCH_STORE_ANSWERS: ${SEARCH_STORE_ANSWERS:-false}
+    volumes:
+      - ${HELP_DATA_DIR:?set the directory with images and help pages}/images:/data/images:ro
+      - ${HELP_DATA_DIR}/help:/data/help:ro
+    restart: unless-stopped
+
+  web:
+    build: ../../MEDIALOG-RAG-FRONT
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      API_UPSTREAM: http://api:8080
+    ports:
+      - "${WEB_PORT:-80}:8082"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  models:
