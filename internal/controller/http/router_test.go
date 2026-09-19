@@ -27,7 +27,10 @@ func registeredRoutes(t *testing.T) []string {
 	var routes []string
 
 	walk := func(method string, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
-		routes = append(routes, method+" "+strings.TrimSuffix(route, "/"))
+		route = strings.TrimSuffix(route, "/")
+		route = strings.TrimSuffix(route, "*") + wildcardName(route)
+
+		routes = append(routes, method+" "+route)
 
 		return nil
 	}
@@ -39,6 +42,14 @@ func registeredRoutes(t *testing.T) []string {
 	slices.Sort(routes)
 
 	return routes
+}
+
+func wildcardName(route string) string {
+	if !strings.HasSuffix(route, "*") {
+		return ""
+	}
+
+	return "{path}"
 }
 
 func documentedRoutes(t *testing.T) []string {

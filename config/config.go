@@ -75,6 +75,7 @@ type LLM struct {
 type Help struct {
 	CHMFile   string `default:"MEDIALOG.chm" envconfig:"HELP_CHM_FILE"`
 	ImagesDir string `default:"data/images"  envconfig:"HELP_IMAGES_DIR"`
+	SourceDir string `default:"data/help"    envconfig:"HELP_SOURCE_DIR"`
 }
 
 func New() (Config, error) {

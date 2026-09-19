@@ -6,7 +6,10 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 )
 
-const imageURLPrefix = "/api/v1/images/"
+const (
+	imageURLPrefix = "/api/v1/images/"
+	helpURLPrefix  = "/api/v1/help/"
+)
 
 type SearchSettingsIn struct {
 	CandidateLimit  int
@@ -47,6 +50,7 @@ type SectionResponse struct {
 	Breadcrumbs []string        `json:"breadcrumbs"`
 	Markdown    string          `json:"markdown"`
 	ChmLink     string          `json:"chm_link"`
+	WebLink     string          `json:"web_link"`
 	Score       float64         `json:"score"`
 	Images      []ImageResponse `json:"images"`
 }
@@ -69,6 +73,7 @@ func NewSearchResponse(sections []SearchSectionsOut) SearchResponse {
 			Breadcrumbs: section.Breadcrumbs,
 			Markdown:    section.Markdown,
 			ChmLink:     section.ChmLink,
+			WebLink:     helpURLPrefix + section.SourcePath,
 			Score:       section.Score,
 			Images:      newImagesResponse(section.Images),
 		})
