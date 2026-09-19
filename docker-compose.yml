@@ -18,58 +18,5 @@ services:
       retries: 12
     restart: unless-stopped
 
-  migrate:
-    image: migrate/migrate:v4.20.1
-    depends_on:
-      postgres:
-        condition: service_healthy
-    volumes:
-      - ./python/migrations:/migrations:ro
-    command:
-      - -path=/migrations
-      - -database=postgres://${POSTGRES_SUPERUSER:-postgres}:${POSTGRES_SUPERPASSWORD:-postgres}@postgres:5432/${POSTGRES_DB_NAME:-medialog}?sslmode=disable
-      - up
-
-  db-roles:
-    image: pgvector/pgvector:pg16
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-    environment:
-      PGPASSWORD: ${POSTGRES_SUPERPASSWORD:-postgres}
-    entrypoint:
-      - psql
-      - -v
-      - ON_ERROR_STOP=1
-      - -h
-      - postgres
-      - -U
-      - ${POSTGRES_SUPERUSER:-postgres}
-      - -d
-      - ${POSTGRES_DB_NAME:-medialog}
-      - -c
-      - ALTER ROLE medialog_prep PASSWORD '${POSTGRES_PREP_PASSWORD:-prep}'
-      - -c
-      - ALTER ROLE medialog_rt PASSWORD '${POSTGRES_PASSWORD:-rt}'
-
-  embedder:
-    profiles: ["embedder"]
-    build: ./python
-    ports:
-      - "${EMBEDDER_PORT:-8081}:8081"
-    environment:
-      MEDIALOG_EMBEDDING_MODEL: ${MEDIALOG_EMBEDDING_MODEL:-deepvk/USER-bge-m3}
-      MEDIALOG_EMBEDDING_BATCH: ${MEDIALOG_EMBEDDING_BATCH:-16}
-    volumes:
-      - ${MEDIALOG_HF_CACHE:-models}:/models
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health')"]
-      interval: 10s
-      timeout: 5s
-      retries: 30
-      start_period: 300s
-    restart: unless-stopped
-
 volumes:
   pgdata:
-  models:
