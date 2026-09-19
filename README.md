@@ -255,6 +255,42 @@ curl localhost:8080/api/v1/health
 
 Наружу уходит единственный вызов — в OpenRouter за ответом, под флагом `LLM_ENABLED`.
 
+## Образ
+
+```bash
+make image             # medialog-rag:latest
+```
+
+Сборка двухстадийная, итог — 30 МБ на alpine: бинарник статический (`CGO_ENABLED=0`),
+из системы нужны только корневые сертификаты для OpenRouter. Процесс работает
+от пользователя `medialog` с uid 10001, а не от root, поэтому смонтированные каталоги
+справки должны быть доступны на чтение всем.
+
+```bash
+docker run --rm -p 8080:8080 \
+  -e POSTGRES_HOST=... -e POSTGRES_PORT=5432 -e POSTGRES_DB_NAME=medialog \
+  -e POSTGRES_USER=medialog_rt -e POSTGRES_PASSWORD=... \
+  -e EMBEDDER_URL=http://embedder:8081 \
+  -e HELP_IMAGES_DIR=/data/images -e HELP_SOURCE_DIR=/data/help \
+  -v /srv/medialog/images:/data/images:ro \
+  -v /srv/medialog/help:/data/help:ro \
+  medialog-rag:latest
+```
+
+`.env` внутрь образа не попадает: настройки приходят переменными окружения,
+`godotenv` просто пишет в лог, что файла нет.
+
+`HEALTHCHECK` дёргает `/api/v1/health` и различает то же, что и сама ручка:
+контейнер становится unhealthy только когда недоступен Postgres. Упавший сайдкар
+эмбеддингов — `degraded` и код 200, поиск продолжает работать по словам.
+
+Аргументы командной строки переключают бинарник в режим разового поиска,
+поэтому `ENTRYPOINT` запускается без них. Этим удобно проверять базу без API:
+
+```bash
+docker run --rm -e POSTGRES_HOST=... medialog-rag:latest "создание талонов"
+```
+
 ## Разработка
 
 ```bash

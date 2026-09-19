@@ -7,12 +7,13 @@ endif
 
 DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/medialog?sslmode=disable
 BIN_DIR := bin
+IMAGE ?= medialog-rag:latest
 POSTGRES_TEST_PORT ?= 5433
 
 .DEFAULT_GOAL := help
 
 .PHONY: help env up down clean logs ps psql psql-rt \
-        build run fmt vet test test-integration test-fixture test-seed test-fixture-run eval queries lint tidy check
+        build image run fmt vet test test-integration test-fixture test-seed test-fixture-run eval queries lint tidy check
 
 help:
 	@echo "Окружение"
@@ -27,6 +28,7 @@ help:
 	@echo
 	@echo "Разработка"
 	@echo "  make build            собрать бинарник в $(BIN_DIR)/"
+	@echo "  make image            собрать docker-образ $(IMAGE)"
 	@echo "  make run             запустить приложение"
 	@echo "  make fmt              gofmt -w"
 	@echo "  make vet              go vet"
@@ -71,6 +73,9 @@ psql-rt:
 
 build:
 	go build -o $(BIN_DIR)/medialog ./cmd
+
+image:
+	docker build -t $(IMAGE) .
 
 run:
 	go run ./cmd

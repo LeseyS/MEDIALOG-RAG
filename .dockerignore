@@ -1,0 +1,14 @@
+.git
+.idea
+.claude
+.DS_Store
+
+bin/
+data/
+models/
+test/fixtures/
+eval/results.csv
+
+.env
+.env.*
+!.env.example
