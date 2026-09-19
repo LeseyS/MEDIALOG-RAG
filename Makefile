@@ -16,7 +16,7 @@ BIN_DIR := bin
 help:
 	@echo "Окружение"
 	@echo "  make env              создать .env из .env.example"
-	@echo "  make up               поднять Postgres (схема и данные — из репозитория medialog-prep)"
+	@echo "  make up               поднять Postgres (схема и данные — из репозитория MIS-RAG-PREP)"
 	@echo "  make down             остановить контейнеры, данные сохранить"
 	@echo "  make clean            остановить контейнеры и УДАЛИТЬ том с данными"
 	@echo "  make logs             логи Postgres"
@@ -44,7 +44,7 @@ env:
 
 up:
 	docker compose up -d --wait postgres
-	@echo "готово: Postgres поднят. Схему и данные кладёт medialog-prep, тестовую базу — make test-seed"
+	@echo "готово: Postgres поднят. Схему и данные кладёт MIS-RAG-PREP, тестовую базу — make test-seed"
 
 down:
 	docker compose down
