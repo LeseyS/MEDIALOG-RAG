@@ -15,7 +15,7 @@ import (
 )
 
 func Router(r *chi.Mux, uc *usecase.UseCase, cfg config.Config) {
-	handlers := v1.New(uc, cfg.Search, cfg.Help, cfg.LLM)
+	handlers := v1.New(uc, cfg)
 
 	r.Route("/api", func(r chi.Router) {
 		r.Use(logger.Middleware)
@@ -25,11 +25,23 @@ func Router(r *chi.Mux, uc *usecase.UseCase, cfg config.Config) {
 		}
 
 		r.Route("/v1", func(r chi.Router) {
-			r.Post("/search", handlers.SearchSections)
-			r.Post("/answer", handlers.Answer)
-			r.Post("/feedback", handlers.Feedback)
-			r.Get("/images/{id}", handlers.ImageByID)
 			r.Get("/health", handlers.Health)
+
+			r.Post("/auth/register", handlers.Register)
+			r.Post("/auth/login", handlers.Login)
+			r.Post("/auth/logout", handlers.Logout)
+
+			r.Group(func(r chi.Router) {
+				r.Use(handlers.Authenticate)
+
+				r.Get("/auth/me", handlers.Me)
+				r.Post("/search", handlers.SearchSections)
+				r.Post("/answer", handlers.Answer)
+				r.Post("/feedback", handlers.Feedback)
+				r.Get("/images/{id}", handlers.ImageByID)
+				r.Get("/history", handlers.History)
+				r.Get("/history/{id}", handlers.HistoryEntry)
+			})
 		})
 	})
 }

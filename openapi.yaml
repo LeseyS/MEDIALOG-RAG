@@ -5,6 +5,9 @@ info:
   description: |
     Поиск по документации МИС Медиалог и ответы на её основе.
 
+    Все ручки, кроме `/auth/register`, `/auth/login`, `/auth/logout` и `/health`,
+    требуют сессию: кука `session`, HttpOnly. Без неё — 401 и `{"error": "unauthorized"}`.
+
     Две группы ручек. `/search` отдаёт найденные разделы справки — работает всегда,
     пока жива база. `/answer` дополнительно прогоняет их через LLM; если модель выключена
     или недоступна, ответ приходит с `degraded: true` и теми же разделами, а не ошибкой.
@@ -20,6 +23,216 @@ servers:
     description: локальный запуск, make run
 
 paths:
+  /api/v1/auth/register:
+    post:
+      tags: [учётные записи]
+      summary: Зарегистрироваться
+      description: |
+        Создаёт учётную запись и сразу открывает сессию. Домен почты может быть ограничен
+        настройкой сервиса: регистрация с посторонних адресов отклоняется.
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CredentialsRequest'
+      responses:
+        "200":
+          description: Учётная запись создана, кука сессии выставлена
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              example: session=…; Path=/; HttpOnly; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        "400":
+          description: Почта занята, домен не разрешён или пароль короткий
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                taken:
+                  value: {error: "email already registered"}
+                domain:
+                  value: {error: "email domain not allowed"}
+                short:
+                  value: {error: "password too short"}
+        "401":
+          description: Почта не похожа на адрес
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid:
+                  value: {error: "invalid credentials"}
+
+  /api/v1/auth/login:
+    post:
+      tags: [учётные записи]
+      summary: Войти
+      description: |
+        Ответ не различает «нет такой почты» и «неверный пароль» — оба случая дают
+        `invalid credentials`, иначе форма входа становится способом проверять,
+        кто зарегистрирован.
+
+        После нескольких неудачных попыток подряд вход по этой почте временно
+        блокируется, ответ 429.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CredentialsRequest'
+      responses:
+        "200":
+          description: Сессия открыта
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        "400":
+          description: Битый JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Неверная пара почта-пароль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid:
+                  value: {error: "invalid credentials"}
+        "429":
+          description: Слишком много попыток
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                many:
+                  value: {error: "too many attempts"}
+
+  /api/v1/auth/logout:
+    post:
+      tags: [учётные записи]
+      summary: Выйти
+      description: Гасит куку и удаляет сессию. Отвечает 200 даже без сессии.
+      operationId: logout
+      responses:
+        "200":
+          description: Сессия закрыта
+
+  /api/v1/auth/me:
+    get:
+      tags: [учётные записи]
+      summary: Текущий пользователь
+      operationId: me
+      responses:
+        "200":
+          description: Сессия жива
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        "401":
+          description: Сессии нет или истекла
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  value: {error: "unauthorized"}
+
+  /api/v1/history:
+    get:
+      tags: [история]
+      summary: Прошлые вопросы пользователя
+      description: |
+        Только вопросы, заданные через `/answer`, в порядке от новых к старым.
+        Поле `answer` приходит, только если сервис настроен хранить тексты ответов.
+      operationId: history
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Список вопросов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryResponse'
+        "400":
+          description: Некорректный limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Нет сессии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/history/{id}:
+    get:
+      tags: [история]
+      summary: Один вопрос из истории
+      operationId: historyEntry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Вопрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryItemResponse'
+        "400":
+          description: Некорректный идентификатор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Нет сессии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Такого вопроса у этого пользователя нет
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /api/v1/search:
     post:
       tags: [поиск]
@@ -451,6 +664,57 @@ components:
           maxLength: 2000
           description: Необязательное пояснение, что именно не так.
           example: описан старый интерфейс, в новой версии кнопка в другом месте
+
+    CredentialsRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: ivanov@clinic.ru
+        password:
+          type: string
+          format: password
+          minLength: 10
+
+    UserResponse:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          example: ivanov@clinic.ru
+
+    HistoryResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryItemResponse'
+
+    HistoryItemResponse:
+      type: object
+      required: [query_id, query, created_at, degraded]
+      properties:
+        query_id:
+          type: integer
+          example: 42
+        query:
+          type: string
+          example: как настроить сетку расписания
+        created_at:
+          type: string
+          format: date-time
+        answer:
+          type: string
+          description: Приходит, только если сервис хранит тексты ответов.
+        degraded:
+          type: boolean
+        reason:
+          type: string
 
     ErrorResponse:
       type: object

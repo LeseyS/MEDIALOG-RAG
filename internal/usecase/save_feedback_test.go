@@ -37,7 +37,7 @@ func TestSaveFeedbackStoresTheRating(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			fake := newFake()
 
-			if err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}).SaveFeedback(context.Background(), tt.in); err != nil {
+			if err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{}).SaveFeedback(context.Background(), tt.in); err != nil {
 				t.Fatalf("want no error, got %v", err)
 			}
 
@@ -59,7 +59,7 @@ func TestSaveFeedbackStoresTheRating(t *testing.T) {
 func TestSaveFeedbackRemovesTheRatingWhenHelpfulIsMissing(t *testing.T) {
 	fake := newFake()
 
-	err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}).
+	err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{}).
 		SaveFeedback(context.Background(), dto.FeedbackIn{QueryID: 42, Comment: "останется без оценки"})
 	if err != nil {
 		t.Fatalf("want no error, got %v", err)
@@ -75,7 +75,7 @@ func TestSaveFeedbackRemovesTheRatingWhenHelpfulIsMissing(t *testing.T) {
 }
 
 func TestSaveFeedbackRejectsUnknownQuery(t *testing.T) {
-	err := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{}).
+	err := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{}).
 		SaveFeedback(context.Background(), dto.FeedbackIn{QueryID: 0, Helpful: boolPtr(true)})
 
 	if !errors.Is(err, domain.ErrNotFound) {
@@ -97,7 +97,7 @@ func TestSaveFeedbackPropagatesStorageFailures(t *testing.T) {
 			fake := newFake()
 			fake.feedbackErr = errAdapter
 
-			err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}).SaveFeedback(context.Background(), tt.in)
+			err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{}).SaveFeedback(context.Background(), tt.in)
 			if !errors.Is(err, errAdapter) {
 				t.Errorf("error = %v, want wrapped adapter failure", err)
 			}
@@ -108,7 +108,7 @@ func TestSaveFeedbackPropagatesStorageFailures(t *testing.T) {
 func TestRecordQueryReturnsTheStoredID(t *testing.T) {
 	fake := newFake()
 
-	uc := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{})
+	uc := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{})
 
 	first := uc.RecordQuery(context.Background(), dto.QueryLogIn{Kind: domain.QueryKindSearch, Query: "пароль"})
 	second := uc.RecordQuery(context.Background(), dto.QueryLogIn{Kind: domain.QueryKindSearch, Query: "роли"})

@@ -26,7 +26,7 @@ func TestRecordQueryPassesEveryFieldToStorage(t *testing.T) {
 		TookMS:           1200,
 	}
 
-	usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}).RecordQuery(context.Background(), entry)
+	usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{}).RecordQuery(context.Background(), entry)
 
 	if len(fake.saved) != 1 {
 		t.Fatalf("saved %d entries, want 1", len(fake.saved))
@@ -41,7 +41,7 @@ func TestRecordQuerySwallowsStorageFailures(t *testing.T) {
 	fake := newFake()
 	fake.saveErr = errAdapter
 
-	usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}).
+	usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{}).
 		RecordQuery(context.Background(), dto.QueryLogIn{Kind: domain.QueryKindSearch, Query: "пароль"})
 
 	if len(fake.saved) != 1 {

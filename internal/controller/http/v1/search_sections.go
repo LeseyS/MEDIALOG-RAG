@@ -53,12 +53,22 @@ func (h *Handlers) SearchSections(w http.ResponseWriter, r *http.Request) {
 		Query:    request.Query,
 		Sections: len(sections),
 		TookMS:   int(time.Since(started).Milliseconds()),
+		UserID:   userID(r),
 	}, sections)
 
 	response := dto.NewSearchResponse(sections)
 	response.QueryID = queryID
 
 	render.JSON(w, response, http.StatusOK)
+}
+
+func userID(r *http.Request) int {
+	user, ok := UserFrom(r.Context())
+	if !ok {
+		return 0
+	}
+
+	return user.ID
 }
 
 func (h *Handlers) storeQuery(r *http.Request, entry dto.QueryLogIn, sections []dto.SearchSectionsOut) int {

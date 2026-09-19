@@ -35,6 +35,7 @@ func (h *Handlers) Feedback(w http.ResponseWriter, r *http.Request) {
 
 	err := h.useCase.SaveFeedback(r.Context(), dto.FeedbackIn{
 		QueryID: request.QueryID,
+		UserID:  userID(r),
 		Helpful: request.Helpful,
 		Comment: request.Comment,
 	})

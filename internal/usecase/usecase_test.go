@@ -3,6 +3,7 @@ package usecase_test
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 )
@@ -22,6 +23,12 @@ type fakePostgres struct {
 	feedback     []domain.Feedback
 	deleted      []int
 	feedbackErr  error
+	users        map[string]domain.User
+	sessions     map[string]domain.Session
+	history      map[int][]domain.HistoryEntry
+	userErr      error
+	sessionErr   error
+	historyErr   error
 	chunks       map[int][]domain.Chunk
 	chunksErr    error
 	scored       []domain.ScoredKey
@@ -150,6 +157,93 @@ func (f *fakePostgres) ChunksBySectionIDs(_ context.Context, sectionIDs []int) (
 	return out, nil
 }
 
+func (f *fakePostgres) CreateUser(_ context.Context, email, passwordHash string) (domain.User, error) {
+	if f.userErr != nil {
+		return domain.User{}, f.userErr
+	}
+
+	if _, taken := f.users[email]; taken {
+		return domain.User{}, domain.ErrEmailTaken
+	}
+
+	user := domain.User{ID: len(f.users) + 1, Email: email, PasswordHash: passwordHash}
+	f.users[email] = user
+
+	return user, nil
+}
+
+func (f *fakePostgres) UserByEmail(_ context.Context, email string) (domain.User, error) {
+	if f.userErr != nil {
+		return domain.User{}, f.userErr
+	}
+
+	user, ok := f.users[email]
+	if !ok {
+		return domain.User{}, domain.ErrNotFound
+	}
+
+	return user, nil
+}
+
+func (f *fakePostgres) CreateSession(_ context.Context, session domain.Session) error {
+	f.sessions[session.TokenHash] = session
+
+	return f.sessionErr
+}
+
+func (f *fakePostgres) UserBySession(_ context.Context, tokenHash string) (domain.User, error) {
+	session, ok := f.sessions[tokenHash]
+	if !ok || session.ExpiresAt.Before(time.Now()) {
+		return domain.User{}, domain.ErrUnauthorized
+	}
+
+	for _, user := range f.users {
+		if user.ID == session.UserID {
+			return user, nil
+		}
+	}
+
+	return domain.User{}, domain.ErrUnauthorized
+}
+
+func (f *fakePostgres) DeleteSession(_ context.Context, tokenHash string) error {
+	delete(f.sessions, tokenHash)
+
+	return f.sessionErr
+}
+
+func (f *fakePostgres) HistoryByUser(_ context.Context, userID, limit int) ([]domain.HistoryEntry, error) {
+	if f.historyErr != nil {
+		return nil, f.historyErr
+	}
+
+	var out []domain.HistoryEntry
+
+	for _, entry := range f.history[userID] {
+		if len(out) == limit {
+			break
+		}
+
+		out = append(out, entry)
+	}
+
+	return out, nil
+}
+
+func (f *fakePostgres) HistoryEntry(_ context.Context, queryID, userID int) (domain.HistoryEntry, error) {
+	if f.historyErr != nil {
+		return domain.HistoryEntry{}, f.historyErr
+	}
+
+	for _, entry := range f.history[userID] {
+		if entry.QueryID == queryID {
+			return entry, nil
+		}
+	}
+
+	return domain.HistoryEntry{}, domain.ErrNotFound
+}
+
 func (f *fakePostgres) SaveQuery(_ context.Context, entry domain.QueryLog) (int, error) {
 	f.saved = append(f.saved, entry)
 
@@ -225,8 +319,35 @@ func image(id int, key string, ordinal int) domain.Image {
 	}
 }
 
+type fakePasswords struct {
+	err error
+}
+
+func (f *fakePasswords) Hash(plain string) (string, error) {
+	if f.err != nil {
+		return "", f.err
+	}
+
+	return "hash:" + plain, nil
+}
+
+func (f *fakePasswords) Compare(hash, plain string) error {
+	if f.err != nil {
+		return f.err
+	}
+
+	if hash != "hash:"+plain {
+		return domain.ErrInvalidCredentials
+	}
+
+	return nil
+}
+
 func newFake() *fakePostgres {
 	return &fakePostgres{
+		users:    map[string]domain.User{},
+		sessions: map[string]domain.Session{},
+		history:  map[int][]domain.HistoryEntry{},
 		sections: map[string]domain.Section{
 			"passwords": section(7, "passwords", "Настройка паролей"),
 			"actionlog": section(2, "actionlog", "Протоколирование действий"),

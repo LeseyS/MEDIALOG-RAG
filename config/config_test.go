@@ -2,6 +2,7 @@ package config_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/LeseyS/MEDIALOG-RAG/config"
 )
@@ -11,6 +12,11 @@ func validConfig() config.Config {
 		Embedder: config.Embedder{Dim: 1024},
 		Search:   config.Search{CandidateLimit: 50, TopK: 5, RRFConstant: 60},
 		LLM:      config.LLM{Enabled: false},
+		Auth: config.Auth{
+			MinPasswordLength: 10,
+			SessionTTL:        168 * time.Hour,
+			MaxLoginAttempts:  5,
+		},
 	}
 }
 
@@ -74,5 +80,36 @@ func TestValidate(t *testing.T) {
 				t.Fatalf("want no error, got %v", err)
 			}
 		})
+	}
+}
+
+func TestValidateRejectsWeakAuthSettings(t *testing.T) {
+	tests := []struct {
+		name   string
+		mutate func(*config.Config)
+	}{
+		{name: "password limit below eight", mutate: func(c *config.Config) { c.Auth.MinPasswordLength = 6 }},
+		{name: "session never expires", mutate: func(c *config.Config) { c.Auth.SessionTTL = 0 }},
+		{name: "login attempts unlimited", mutate: func(c *config.Config) { c.Auth.MaxLoginAttempts = 0 }},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := validConfig()
+			tt.mutate(&cfg)
+
+			if err := cfg.Validate(); err == nil {
+				t.Error("want an error, got none")
+			}
+		})
+	}
+}
+
+func TestValidateRejectsEmptyCORSOrigin(t *testing.T) {
+	cfg := validConfig()
+	cfg.CORS.AllowedOrigins = []string{"http://localhost:3000", ""}
+
+	if err := cfg.Validate(); err == nil {
+		t.Error("want an error, got none")
 	}
 }

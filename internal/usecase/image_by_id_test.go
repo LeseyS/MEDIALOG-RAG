@@ -10,7 +10,7 @@ import (
 )
 
 func TestImageByIDReturnsKeyAndCaption(t *testing.T) {
-	uc := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{})
+	uc := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{})
 
 	got, err := uc.ImageByID(context.Background(), 1)
 	if err != nil {
@@ -46,7 +46,7 @@ func TestImageByIDPropagatesErrors(t *testing.T) {
 			fake := newFake()
 			tt.setup(fake)
 
-			_, err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}).ImageByID(context.Background(), tt.id)
+			_, err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{}).ImageByID(context.Background(), tt.id)
 			if !errors.Is(err, tt.want) {
 				t.Errorf("error = %v, want %v", err, tt.want)
 			}

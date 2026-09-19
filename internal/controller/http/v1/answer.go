@@ -63,6 +63,7 @@ func (h *Handlers) Answer(w http.ResponseWriter, r *http.Request) {
 		CompletionTokens: answer.CompletionTokens,
 		TookMS:           int(time.Since(started).Milliseconds()),
 		Answer:           h.storedAnswer(answer.Answer),
+		UserID:           userID(r),
 	}, answer.Sections)
 
 	response := dto.NewAnswerResponse(answer)

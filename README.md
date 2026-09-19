@@ -38,6 +38,29 @@ make test-seed          # база medialog_test из test/fixtures
 make test-fixture-run   # сюита против фикстуры
 ```
 
+## Вход
+
+Все ручки, кроме регистрации, входа, выхода и `/health`, требуют сессию — куку `session`,
+HttpOnly. Без неё приходит 401 и `{"error": "unauthorized"}`.
+
+```bash
+curl -c jar -X POST localhost:8080/api/v1/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email": "ivanov@clinic.ru", "password": "длинный пароль"}'
+
+curl -b jar localhost:8080/api/v1/auth/me      # {"email":"ivanov@clinic.ru"}
+```
+
+Домен почты ограничивается `AUTH_ALLOWED_EMAIL_DOMAINS`; пустое значение разрешает любой.
+Минимальная длина пароля — `AUTH_MIN_PASSWORD_LENGTH`, по умолчанию 10.
+
+Тексты ошибок, на которые можно ветвиться: `invalid credentials`, `email already registered`,
+`email domain not allowed`, `password too short`, `too many attempts`, `unauthorized`.
+
+Вход не различает несуществующую почту и неверный пароль — в обоих случаях
+`invalid credentials`. После `AUTH_MAX_LOGIN_ATTEMPTS` неудач подряд по одной почте
+вход блокируется на `AUTH_LOGIN_WINDOW`, ответ 429.
+
 ## Три ручки
 
 Полное описание полей, коды ошибок и примеры — в [openapi.yaml](openapi.yaml).
@@ -124,6 +147,20 @@ GET /api/v1/images/12087
 Ссылку брать из `images[].url`, самостоятельно не собирать. Отдаётся PNG, JPEG или GIF
 с `Cache-Control` на сутки. Несуществующий идентификатор — 404 с телом
 `{"error": "image not found"}`.
+
+## История
+
+```
+GET /api/v1/history?limit=50   → {"items": [{query_id, query, created_at, degraded, answer?, reason?}]}
+GET /api/v1/history/{query_id} → один элемент
+```
+
+Только вопросы, заданные через `/answer`, только свои, новые сверху. Поле `answer`
+приходит, лишь когда сервис настроен хранить тексты ответов (`SEARCH_STORE_ANSWERS=true`);
+по умолчанию его нет, и интерфейс показывает вопрос с кнопкой «Спросить снова».
+
+Чужой `query_id` даёт 404, а не 403 — чтобы перебором нельзя было узнать, какие вопросы
+существуют.
 
 ## Ошибки
 

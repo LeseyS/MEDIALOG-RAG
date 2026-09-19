@@ -49,7 +49,7 @@ func TestSectionsByKeysKeepsInputOrder(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			uc := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{})
+			uc := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{})
 
 			got, err := uc.SectionsByKeys(context.Background(), tt.keys)
 			if err != nil {
@@ -69,7 +69,7 @@ func TestSectionsByKeysKeepsInputOrder(t *testing.T) {
 }
 
 func TestSectionsByKeysGroupsImagesPerSection(t *testing.T) {
-	uc := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{})
+	uc := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{})
 
 	got, err := uc.SectionsByKeys(context.Background(), []string{"passwords", "actionlog", "access"})
 	if err != nil {
@@ -96,7 +96,7 @@ func TestSectionsByKeysGroupsImagesPerSection(t *testing.T) {
 
 func TestSectionsByKeysFetchesImagesInOneCall(t *testing.T) {
 	fake := newFake()
-	uc := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{})
+	uc := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{})
 
 	if _, err := uc.SectionsByKeys(context.Background(), []string{"passwords", "actionlog", "access"}); err != nil {
 		t.Fatalf("want no error, got %v", err)
@@ -112,7 +112,7 @@ func TestSectionsByKeysFetchesImagesInOneCall(t *testing.T) {
 }
 
 func TestSectionsByKeysCopiesSectionFields(t *testing.T) {
-	uc := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{})
+	uc := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{})
 
 	got, err := uc.SectionsByKeys(context.Background(), []string{"passwords"})
 	if err != nil {
@@ -151,7 +151,7 @@ func TestSectionsByKeysPropagatesErrors(t *testing.T) {
 			fake := newFake()
 			tt.setup(fake)
 
-			_, err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}).SectionsByKeys(context.Background(), []string{"passwords"})
+			_, err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{}).SectionsByKeys(context.Background(), []string{"passwords"})
 			if !errors.Is(err, errAdapter) {
 				t.Errorf("error = %v, want wrapped adapter failure", err)
 			}

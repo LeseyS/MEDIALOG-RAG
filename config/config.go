@@ -20,6 +20,7 @@ type Config struct {
 	HTTPServer httpserver.Config
 
 	CORS     CORS
+	Auth     Auth
 	Embedder Embedder
 	Search   Search
 	LLM      LLM
@@ -28,6 +29,16 @@ type Config struct {
 
 type CORS struct {
 	AllowedOrigins []string `envconfig:"CORS_ALLOWED_ORIGINS"`
+}
+
+type Auth struct {
+	AllowedEmailDomains []string      `envconfig:"AUTH_ALLOWED_EMAIL_DOMAINS"`
+	MinPasswordLength   int           `default:"10"    envconfig:"AUTH_MIN_PASSWORD_LENGTH"`
+	SessionTTL          time.Duration `default:"168h"  envconfig:"AUTH_SESSION_TTL"`
+	CookieSecure        bool          `default:"false" envconfig:"AUTH_COOKIE_SECURE"`
+	MaxLoginAttempts    int           `default:"5"     envconfig:"AUTH_MAX_LOGIN_ATTEMPTS"`
+	LoginWindow         time.Duration `default:"15m"   envconfig:"AUTH_LOGIN_WINDOW"`
+	BcryptCost          int           `default:"12"    envconfig:"AUTH_BCRYPT_COST"`
 }
 
 type Embedder struct {
@@ -89,6 +100,18 @@ func (c Config) Validate() error {
 		if origin == "" {
 			return errors.New("cors allowed origins contain an empty value")
 		}
+	}
+
+	if c.Auth.MinPasswordLength < 8 {
+		return errors.New("auth min password length must be at least 8")
+	}
+
+	if c.Auth.SessionTTL <= 0 {
+		return errors.New("auth session ttl must be positive")
+	}
+
+	if c.Auth.MaxLoginAttempts <= 0 {
+		return errors.New("auth max login attempts must be positive")
 	}
 
 	if c.Embedder.Dim <= 0 {

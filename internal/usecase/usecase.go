@@ -15,6 +15,13 @@ type Postgres interface {
 	SaveQuery(ctx context.Context, entry domain.QueryLog) (int, error)
 	SaveFeedback(ctx context.Context, feedback domain.Feedback) error
 	DeleteFeedback(ctx context.Context, queryID int) error
+	CreateUser(ctx context.Context, email, passwordHash string) (domain.User, error)
+	UserByEmail(ctx context.Context, email string) (domain.User, error)
+	CreateSession(ctx context.Context, session domain.Session) error
+	UserBySession(ctx context.Context, tokenHash string) (domain.User, error)
+	DeleteSession(ctx context.Context, tokenHash string) error
+	HistoryByUser(ctx context.Context, userID, limit int) ([]domain.HistoryEntry, error)
+	HistoryEntry(ctx context.Context, queryID, userID int) (domain.HistoryEntry, error)
 	Ping(ctx context.Context) error
 	SearchSections(ctx context.Context, params domain.SearchParams) ([]domain.ScoredKey, error)
 }
@@ -29,16 +36,23 @@ type LLM interface {
 	Complete(ctx context.Context, system, user string) (domain.Completion, error)
 }
 
-type UseCase struct {
-	postgres Postgres
-	embedder Embedder
-	llm      LLM
+type Passwords interface {
+	Hash(plain string) (string, error)
+	Compare(hash, plain string) error
 }
 
-func New(postgres Postgres, embedder Embedder, llm LLM) *UseCase {
+type UseCase struct {
+	postgres  Postgres
+	embedder  Embedder
+	llm       LLM
+	passwords Passwords
+}
+
+func New(postgres Postgres, embedder Embedder, llm LLM, passwords Passwords) *UseCase {
 	return &UseCase{
-		postgres: postgres,
-		embedder: embedder,
-		llm:      llm,
+		postgres:  postgres,
+		embedder:  embedder,
+		llm:       llm,
+		passwords: passwords,
 	}
 }

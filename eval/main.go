@@ -10,6 +10,7 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/config"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/embedder"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/openrouter"
+	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/password"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/postgres"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
@@ -67,7 +68,7 @@ func run(ctx context.Context) error {
 	transaction.Init(pool)
 
 	repo := postgres.New()
-	useCase := usecase.New(repo, embedder.New(cfg.Embedder), openrouter.New(cfg.LLM))
+	useCase := usecase.New(repo, embedder.New(cfg.Embedder), openrouter.New(cfg.LLM), password.New(cfg.Auth.BcryptCost))
 
 	rows, err := measure(ctx, set, repo, useCase, cfg.Search)
 	if err != nil {

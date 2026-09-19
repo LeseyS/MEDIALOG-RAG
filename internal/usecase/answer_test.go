@@ -34,7 +34,7 @@ func TestAnswerAsksTheModelWithFoundSections(t *testing.T) {
 		CompletionTokens: 40,
 	}}
 
-	got, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, llm).
+	got, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, llm, &fakePasswords{}).
 		Answer(context.Background(), "как настроить пароли", answerSettings)
 	if err != nil {
 		t.Fatalf("want no error, got %v", err)
@@ -85,7 +85,7 @@ func TestAnswerKeepsSearchOrderAndLimitsSections(t *testing.T) {
 	settings := answerSettings
 	settings.MaxSections = 2
 
-	got, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, &fakeLLM{}).
+	got, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, &fakeLLM{}, &fakePasswords{}).
 		Answer(context.Background(), "права доступа", settings)
 	if err != nil {
 		t.Fatalf("want no error, got %v", err)
@@ -140,7 +140,7 @@ func TestAnswerDegradesInsteadOfFailing(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := usecase.New(tt.fake, &fakeEmbedder{vector: []float32{0.1}}, tt.llm).
+			got, err := usecase.New(tt.fake, &fakeEmbedder{vector: []float32{0.1}}, tt.llm, &fakePasswords{}).
 				Answer(context.Background(), "как настроить пароли", tt.settings)
 			if err != nil {
 				t.Fatalf("want no error, got %v", err)
@@ -186,7 +186,7 @@ func TestAnswerWindowsLongSections(t *testing.T) {
 	settings := answerSettings
 	settings.ContextChars = 60
 
-	if _, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, llm).
+	if _, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, llm, &fakePasswords{}).
 		Answer(context.Background(), "пароли", settings); err != nil {
 		t.Fatalf("want no error, got %v", err)
 	}
@@ -204,7 +204,7 @@ func TestAnswerPropagatesSearchErrors(t *testing.T) {
 	fake := fakeWithSections()
 	fake.searchErr = errAdapter
 
-	_, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, &fakeLLM{}).
+	_, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, &fakeLLM{}, &fakePasswords{}).
 		Answer(context.Background(), "пароли", answerSettings)
 
 	if !errors.Is(err, errAdapter) {

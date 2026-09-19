@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 
+	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/password"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/postgres"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
@@ -53,7 +54,7 @@ func (s *Suite) SetupSuite() {
 
 	s.pool = pool
 	s.repo = postgres.New()
-	s.useCase = usecase.New(s.repo, offlineEmbedder{}, offlineLLM{})
+	s.useCase = usecase.New(s.repo, offlineEmbedder{}, offlineLLM{}, password.New(4))
 }
 
 func (s *Suite) TearDownSuite() {

@@ -11,8 +11,8 @@ import (
 func (p *Postgres) SaveQuery(ctx context.Context, entry domain.QueryLog) (int, error) {
 	sql := `insert into queries
 		(kind, query, sections, top_section_key, top_score, degraded, reason,
-		 model, prompt_tokens, completion_tokens, took_ms, answer)
-		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		 model, prompt_tokens, completion_tokens, took_ms, answer, user_id)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 		returning id`
 
 	txOrPool := transaction.TryExtractTX(ctx)
@@ -32,6 +32,7 @@ func (p *Postgres) SaveQuery(ctx context.Context, entry domain.QueryLog) (int, e
 		entry.CompletionTokens,
 		entry.TookMS,
 		nullable(entry.Answer),
+		nullableID(entry.UserID),
 	).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("save query: %w", err)

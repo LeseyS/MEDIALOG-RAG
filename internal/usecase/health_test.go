@@ -31,7 +31,7 @@ func TestHealthReportsBothDependencies(t *testing.T) {
 
 			embedder := &fakeEmbedder{info: info, healthErr: tt.healthErr}
 
-			got := usecase.New(fake, embedder, &fakeLLM{}).Health(context.Background())
+			got := usecase.New(fake, embedder, &fakeLLM{}, &fakePasswords{}).Health(context.Background())
 
 			if got.Postgres != tt.wantPostgres {
 				t.Errorf("postgres = %t, want %t", got.Postgres, tt.wantPostgres)
