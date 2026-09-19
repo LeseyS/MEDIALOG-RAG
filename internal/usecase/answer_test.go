@@ -211,3 +211,39 @@ func TestAnswerPropagatesSearchErrors(t *testing.T) {
 		t.Errorf("error = %v, want wrapped adapter failure", err)
 	}
 }
+
+func TestAnswerMarksFiguresInTheContext(t *testing.T) {
+	fake := fakeWithHits(domain.ScoredKey{Key: "actionlog", Score: 0.01639})
+	fake.sections["actionlog"] = domain.Section{
+		ID:    2,
+		Key:   "actionlog",
+		Title: "Протоколирование действий",
+		Markdown: "Нажмите кнопку [Рисунок: log_icon.png] и откройте окно.\n\n" +
+			"[Рисунок: log_01.png — Рисунок 10.45. Протоколирование действий]",
+	}
+	fake.images = map[int][]domain.Image{
+		2: {
+			{ID: 7526, ImageKey: "log_01.png", Caption: "Рисунок 10.45. Протоколирование действий"},
+			{ID: 7527, ImageKey: "log_icon.png"},
+		},
+	}
+
+	llm := &fakeLLM{}
+
+	if _, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, llm, &fakePasswords{}).
+		Answer(context.Background(), "протоколирование", answerSettings); err != nil {
+		t.Fatalf("want no error, got %v", err)
+	}
+
+	if !strings.Contains(llm.user, "[рисунок 7526: Рисунок 10.45. Протоколирование действий]") {
+		t.Errorf("the figure is not marked with its id in the prompt:\n%s", llm.user)
+	}
+
+	if !strings.Contains(llm.user, "[Рисунок: log_icon.png]") {
+		t.Errorf("the icon must stay as it was:\n%s", llm.user)
+	}
+
+	if !strings.Contains(llm.system, "[рисунок") {
+		t.Error("the system prompt says nothing about figures")
+	}
+}

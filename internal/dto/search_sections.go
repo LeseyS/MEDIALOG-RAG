@@ -55,6 +55,8 @@ type ImageResponse struct {
 	ID      int    `json:"id"`
 	URL     string `json:"url"`
 	Caption string `json:"caption"`
+	File    string `json:"file"`
+	Icon    bool   `json:"icon"`
 }
 
 func NewSearchResponse(sections []SearchSectionsOut) SearchResponse {
@@ -83,6 +85,8 @@ func newImagesResponse(images []domain.Image) []ImageResponse {
 			ID:      image.ID,
 			URL:     imageURLPrefix + strconv.Itoa(image.ID),
 			Caption: image.Caption,
+			File:    image.ImageKey,
+			Icon:    image.IsIcon(),
 		})
 	}
 

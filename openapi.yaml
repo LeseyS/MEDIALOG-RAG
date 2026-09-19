@@ -531,7 +531,12 @@ components:
           example: 42
         answer:
           type: string
-          description: Ответ модели. Пустая строка, когда degraded.
+          description: |
+            Ответ модели. Пустая строка, когда degraded.
+
+            Может содержать пометки `[рисунок 12087]` — это скриншот, который стоит
+            показать в этом месте. Номер всегда есть среди `images[].id` разделов
+            из этого же ответа.
         model:
           type: string
           example: deepseek/deepseek-v4-flash-0731
@@ -590,10 +595,12 @@ components:
 
     ImageResponse:
       type: object
-      required: [id, url, caption]
+      required: [id, url, caption, file, icon]
       properties:
         id:
           type: integer
+          description: |
+            На этот номер ссылается ответ модели пометкой `[рисунок 12087]`.
           example: 12087
         url:
           type: string
@@ -601,7 +608,21 @@ components:
           example: /api/v1/images/12087
         caption:
           type: string
+          description: У иконок пустая.
           example: Рисунок 5.22. Задание сетки расписания
+        file:
+          type: string
+          description: |
+            Имя файла в справке. По нему картинка сопоставляется с пометкой
+            `[Рисунок: имя.png — подпись]` внутри `markdown` раздела.
+          example: planning_making_09.png
+        icon:
+          type: boolean
+          description: |
+            Картинка без подписи — иконка кнопки или панели инструментов, а не скриншот.
+            В галерее показывать не нужно: подставлять на место пометки в тексте
+            либо не показывать вовсе.
+          example: false
 
     UsageResponse:
       type: object

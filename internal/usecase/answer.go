@@ -79,7 +79,7 @@ func (uc *UseCase) sectionContexts(ctx context.Context, sections []dto.SearchSec
 
 	for i, section := range sections {
 		if len([]rune(section.Markdown)) <= budget {
-			contexts[i] = section.Markdown
+			contexts[i] = domain.MarkImages(section.Markdown, section.Images)
 
 			continue
 		}
@@ -101,7 +101,8 @@ func (uc *UseCase) sectionContexts(ctx context.Context, sections []dto.SearchSec
 			continue
 		}
 
-		contexts[i] = domain.WindowAround(chunks[section.SectionID], section.ChunkOrdinal, budget)
+		window := domain.WindowAround(chunks[section.SectionID], section.ChunkOrdinal, budget)
+		contexts[i] = domain.MarkImages(window, section.Images)
 	}
 
 	return contexts, nil
