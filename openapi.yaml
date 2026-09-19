@@ -1,0 +1,382 @@
+openapi: 3.0.3
+info:
+  title: MEDIALOG-RAG
+  version: "1.0.0"
+  description: |
+    Поиск по документации МИС Медиалог и ответы на её основе.
+
+    Две группы ручек. `/search` отдаёт найденные разделы справки — работает всегда,
+    пока жива база. `/answer` дополнительно прогоняет их через LLM; если модель выключена
+    или недоступна, ответ приходит с `degraded: true` и теми же разделами, а не ошибкой.
+
+    Порядок разделов в ответе — порядок релевантности. Картинки отдаются ссылками
+    на `/api/v1/images/{id}`, пути на диске наружу не уходят.
+
+    Вопросы пользователей пишутся в локальный лог и в базу: они нужны, чтобы заменить
+    синтетический набор для метрик настоящими. В вопросе могут быть персональные данные.
+
+servers:
+  - url: http://localhost:8080
+    description: локальный запуск, make run
+
+paths:
+  /api/v1/search:
+    post:
+      tags: [поиск]
+      summary: Найти разделы справки
+      description: |
+        Вектор вопроса считает сайдкар эмбеддингов, дальше идёт поиск по базе.
+        Если сайдкар недоступен, поиск деградирует до полнотекстового по словам
+        и продолжает отвечать.
+      operationId: searchSections
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+      responses:
+        "200":
+          description: Найденные разделы в порядке релевантности
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        "400":
+          description: Пустой вопрос, битый JSON или top_k больше лимита кандидатов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                empty:
+                  value: {error: "empty query"}
+                malformed:
+                  value: {error: "malformed json"}
+                topK:
+                  value: {error: "top_k is above the candidate limit"}
+        "500":
+          description: База недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                failed:
+                  value: {error: "search failed"}
+
+  /api/v1/answer:
+    post:
+      tags: [поиск]
+      summary: Ответить на вопрос по справке
+      description: |
+        Поиск, затем ответ модели строго по найденным разделам. Если ответа в них нет,
+        модель прямо говорит об этом и перечисляет ближайшие разделы — выдумывать
+        названия пунктов меню ей запрещено промптом.
+
+        `degraded: true` означает, что ответа нет, но разделы найдены. Причина в `reason`:
+        `llm disabled` — выключено флагом, `llm unavailable` — сервис не ответил,
+        `nothing found` — поиск ничего не нашёл. Это не ошибка, код остаётся 200.
+      operationId: answerQuestion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerRequest'
+      responses:
+        "200":
+          description: Ответ модели и разделы, на которых он построен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnswerResponse'
+        "400":
+          description: Пустой вопрос, битый JSON или top_k больше лимита кандидатов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: База недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/images/{id}:
+    get:
+      tags: [картинки]
+      summary: Отдать картинку раздела
+      description: |
+        Идентификатор берётся из поля `images[].url` в ответах поиска, собирать его
+        самостоятельно не нужно. Ответ кэшируется на сутки.
+      operationId: imageByID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          example: 12087
+      responses:
+        "200":
+          description: Файл картинки
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: "public, max-age=86400"
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/gif:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Идентификатор не число или не положительный
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid:
+                  value: {error: "invalid image id"}
+        "404":
+          description: Такой картинки нет
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missing:
+                  value: {error: "image not found"}
+        "500":
+          description: База недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/health:
+    get:
+      tags: [служебное]
+      summary: Состояние зависимостей
+      description: |
+        `ok` — живы база и сайдкар эмбеддингов. `degraded` — сайдкар недоступен,
+        поиск работает по словам; код остаётся 200, инстанс рабочий.
+        `down` — нет базы, отвечать нечем, код 503.
+
+        Размерность вектора сверяется с ожидаемой: если сайдкар подняли с другой моделью,
+        это видно здесь до первого запроса.
+      operationId: health
+      responses:
+        "200":
+          description: Сервис работает, возможно в ограниченном режиме
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        "503":
+          description: База недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /live:
+    get:
+      tags: [служебное]
+      summary: Процесс жив
+      description: Отвечает всегда, зависимости не проверяет.
+      operationId: live
+      responses:
+        "200":
+          description: Процесс отвечает
+
+  /ready:
+    get:
+      tags: [служебное]
+      summary: Процесс готов
+      description: Отвечает всегда, зависимости не проверяет — для них есть /api/v1/health.
+      operationId: ready
+      responses:
+        "200":
+          description: Процесс отвечает
+
+components:
+  schemas:
+    SearchRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          description: Вопрос сотрудника своими словами.
+          example: как настроить сетку расписания
+        top_k:
+          type: integer
+          minimum: 1
+          description: Сколько разделов вернуть. По умолчанию из конфигурации сервиса.
+          example: 5
+
+    AnswerRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          example: как настроить сетку расписания
+        top_k:
+          type: integer
+          minimum: 1
+          description: |
+            Сколько разделов вернуть и сколько отдать модели в контекст — это одно и то же
+            множество. По умолчанию из конфигурации сервиса.
+          example: 5
+
+    SearchResponse:
+      type: object
+      required: [sections]
+      properties:
+        sections:
+          type: array
+          description: Разделы в порядке релевантности. Пустой массив — ничего не нашлось.
+          items:
+            $ref: '#/components/schemas/SectionResponse'
+
+    AnswerResponse:
+      type: object
+      required: [answer, degraded, sections]
+      properties:
+        answer:
+          type: string
+          description: Ответ модели. Пустая строка, когда degraded.
+        model:
+          type: string
+          example: deepseek/deepseek-v4-flash-0731
+        degraded:
+          type: boolean
+          description: Ответа нет, но разделы найдены.
+        reason:
+          type: string
+          enum: [llm disabled, llm unavailable, nothing found]
+        usage:
+          $ref: '#/components/schemas/UsageResponse'
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/SectionResponse'
+
+    SectionResponse:
+      type: object
+      required: [key, title, breadcrumbs, markdown, chm_link, score, images]
+      properties:
+        key:
+          type: string
+          description: Идентификатор раздела, он же имя исходного файла справки.
+          example: planning_making_elements_pl
+        title:
+          type: string
+          example: Настройка сетки расписания
+        breadcrumbs:
+          type: array
+          description: Путь в оглавлении справки, от модуля к разделу.
+          items:
+            type: string
+          example:
+            - МОДУЛЬ "РАСПИСАНИЕ"
+            - НАСТРОЙКИ РАСПИСАНИЯ
+            - Элементы расписания
+            - Настройка сетки расписания
+        markdown:
+          type: string
+          description: Текст раздела целиком.
+        chm_link:
+          type: string
+          description: Ссылка для открытия раздела в родной справке на Windows-клиенте.
+          example: ms-its:MEDIALOG.chm::/planning_making_elements_pl.htm
+        score:
+          type: number
+          format: double
+          description: |
+            Вес RRF, 1/(60 + место). Абсолютное значение смысла не имеет,
+            сравнивать можно только внутри одной выдачи.
+          example: 0.01639344262295082
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImageResponse'
+
+    ImageResponse:
+      type: object
+      required: [id, url, caption]
+      properties:
+        id:
+          type: integer
+          example: 12087
+        url:
+          type: string
+          description: Готовая ссылка, собирать самостоятельно не нужно.
+          example: /api/v1/images/12087
+        caption:
+          type: string
+          example: Рисунок 5.22. Задание сетки расписания
+
+    UsageResponse:
+      type: object
+      required: [prompt_tokens, completion_tokens]
+      properties:
+        prompt_tokens:
+          type: integer
+          example: 4098
+        completion_tokens:
+          type: integer
+          example: 347
+
+    HealthResponse:
+      type: object
+      required: [status, postgres, embedder]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, down]
+        postgres:
+          $ref: '#/components/schemas/ComponentResponse'
+        embedder:
+          $ref: '#/components/schemas/ComponentResponse'
+        model:
+          type: string
+          example: deepvk/USER-bge-m3
+        device:
+          type: string
+          example: mps
+        dimension:
+          type: integer
+          example: 1024
+
+    ComponentResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+        error:
+          type: string
+          description: Причина, когда ok равно false.
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Короткое английское описание. Тексты стабильны, на них можно ветвиться.
