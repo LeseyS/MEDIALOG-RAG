@@ -19,12 +19,10 @@ services:
     restart: unless-stopped
 
   migrate:
-    image: migrate/migrate:v4.20.1
+    image: ${IMAGE_PREFIX:-ghcr.io/leseys}/medialog-migrations:${MIGRATIONS_TAG:-latest}
     depends_on:
       postgres:
         condition: service_healthy
-    volumes:
-      - ../../MIS-RAG-PREP/migrations:/migrations:ro
     command:
       - -path=/migrations
       - -database=postgres://${POSTGRES_SUPERUSER:-postgres}:${POSTGRES_SUPERPASSWORD}@postgres:5432/${POSTGRES_DB_NAME:-medialog}?sslmode=disable
@@ -55,7 +53,7 @@ services:
     restart: "no"
 
   embedder:
-    build: ../../MIS-RAG-PREP
+    image: ${IMAGE_PREFIX:-ghcr.io/leseys}/medialog-embedder:${EMBEDDER_TAG:-latest}
     environment:
       MEDIALOG_EMBEDDING_MODEL: ${MEDIALOG_EMBEDDING_MODEL:-deepvk/USER-bge-m3}
       MEDIALOG_EMBEDDING_BATCH: ${MEDIALOG_EMBEDDING_BATCH:-16}
@@ -70,7 +68,7 @@ services:
     restart: unless-stopped
 
   api:
-    build: ..
+    image: ${IMAGE_PREFIX:-ghcr.io/leseys}/medialog-api:${API_TAG:-latest}
     depends_on:
       db-roles:
         condition: service_completed_successfully
@@ -99,7 +97,7 @@ services:
     restart: unless-stopped
 
   web:
-    build: ../../MEDIALOG-RAG-FRONT
+    image: ${IMAGE_PREFIX:-ghcr.io/leseys}/medialog-web:${WEB_TAG:-latest}
     depends_on:
       api:
         condition: service_started

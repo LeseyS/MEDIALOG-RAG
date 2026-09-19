@@ -1,0 +1,16 @@
+name: medialog
+
+services:
+  migrate:
+    build:
+      context: ../../MIS-RAG-PREP
+      dockerfile: Dockerfile.migrations
+
+  embedder:
+    build: ../../MIS-RAG-PREP
+
+  api:
+    build: ..
+
+  web:
+    build: ../../MEDIALOG-RAG-FRONT
