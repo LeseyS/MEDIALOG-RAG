@@ -6,6 +6,22 @@ API и веб-интерфейс. Наружу смотрит только nginx
 Образы собирает GitHub Actions и складывает в GHCR. На сервере нет ни исходников,
 ни Go, ни Python, ни Node — только Docker, три файла и данные справки.
 
+## Порядок действий
+
+Разово, сверху вниз. Каждый пункт — отдельный раздел ниже.
+
+1. Docker на сервере, пользователь `deploy`, каталоги
+2. `docker login ghcr.io` — реестр приватный
+3. SSH-ключ и четыре секрета в трёх репозиториях
+4. `.env` на сервере
+5. запуск workflow `deploy` в `MEDIALOG-RAG` — он привезёт compose и поднимет стек
+6. перенос данных справки
+7. первый пользователь
+8. фаервол и резервное копирование
+
+Дальше сервер обновляется сам: push в `main` любого репозитория доезжает до него
+за пару минут.
+
 ## Что лежит на сервере
 
 ```
@@ -189,6 +205,39 @@ gunzip -c /tmp/medialog-data.sql.gz | docker compose exec -T postgres \
 Заливка рассчитана на пустые таблицы. Повторная переиндексация — это `TRUNCATE`
 трёх таблиц и новый дамп, а не накат поверх.
 
+## Первый пользователь
+
+Регистрация открыта: любой, кто видит веб-интерфейс, заведёт себе учётную запись.
+Ограничить — списком доменов в `.env`, тогда чужая почта получит отказ:
+
+```
+AUTH_ALLOWED_EMAIL_DOMAINS=clinic.ru
+```
+
+Пустой список означает «любая почта». Пароль короче `AUTH_MIN_PASSWORD_LENGTH`
+не примут, по умолчанию это 10 символов.
+
+```bash
+curl -si localhost/api/v1/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"ivanov@clinic.ru","password":"..."}'
+```
+
+В ответе — кука `session`, `HttpOnly`. Сброса пароля нет: забытый пароль
+администратор меняет в базе, заменяя хеш строки в `users`.
+
+## Фаервол
+
+Наружу нужен один порт — тот, что в `WEB_PORT`.
+
+```bash
+sudo ufw allow 22/tcp && sudo ufw allow 80/tcp && sudo ufw enable
+```
+
+Postgres и сайдкар в правилах не нуждаются: первый привязан к петле, второй
+вообще не публикуется. Но помните, что docker пишет свои правила мимо ufw —
+проверять открытое снаружи надо с чужой машины, а не выводом `ufw status`.
+
 ## Резервное копирование
 
 Дамп справки лежит на машине разработки и восстанавливается оттуда, а вот
@@ -198,6 +247,12 @@ gunzip -c /tmp/medialog-data.sql.gz | docker compose exec -T postgres \
 ```bash
 docker compose exec -T postgres pg_dump -U postgres -d medialog \
   --data-only -t users -t sessions -t queries -t feedback | gzip > runtime-$(date +%F).sql.gz
+```
+
+Раз в сутки, от того же пользователя:
+
+```
+15 3 * * * cd /opt/medialog && docker compose exec -T postgres pg_dump -U postgres -d medialog --data-only -t users -t sessions -t queries -t feedback | gzip > /srv/medialog/backup/runtime-$(date +\%F).sql.gz
 ```
 
 В `queries` лежат вопросы сотрудников, то есть потенциально персональные данные.
