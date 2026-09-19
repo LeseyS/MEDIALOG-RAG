@@ -91,6 +91,9 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       SEARCH_STORE_ANSWERS: ${SEARCH_STORE_ANSWERS:-false}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ${HELP_DATA_DIR:?set the directory with images and help pages}/images:/data/images:ro
       - ${HELP_DATA_DIR}/help:/data/help:ro
