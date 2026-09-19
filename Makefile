@@ -7,16 +7,17 @@ endif
 
 DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/medialog?sslmode=disable
 BIN_DIR := bin
+POSTGRES_TEST_PORT ?= 5433
 
 .DEFAULT_GOAL := help
 
 .PHONY: help env up down clean logs ps psql psql-rt \
-        build run fmt vet test test-integration test-fixture test-seed eval queries lint tidy check
+        build run fmt vet test test-integration test-fixture test-seed test-fixture-run eval queries lint tidy check
 
 help:
 	@echo "Окружение"
 	@echo "  make env              создать .env из .env.example"
-	@echo "  make up               поднять Postgres (схема и данные — из репозитория MIS-RAG-PREP)"
+	@echo "  make up               поднять Postgres для тестов на порту $(POSTGRES_TEST_PORT)"
 	@echo "  make down             остановить контейнеры, данные сохранить"
 	@echo "  make clean            остановить контейнеры и УДАЛИТЬ том с данными"
 	@echo "  make logs             логи Postgres"
@@ -34,6 +35,7 @@ help:
 	@echo "  make eval             метрики поиска, дописывает eval/results.csv"
 	@echo "  make test-fixture     пересобрать фикстуру из живой базы"
 	@echo "  make test-seed        залить фикстуру в базу medialog_test"
+	@echo "  make test-fixture-run прогнать сюиту против фикстуры"
 	@echo "  make queries          вопросы сотрудников из БД для пополнения eval"
 	@echo "  make lint             golangci-lint"
 	@echo "  make tidy             go mod tidy"
@@ -44,7 +46,7 @@ env:
 
 up:
 	docker compose up -d --wait postgres
-	@echo "готово: Postgres поднят. Схему и данные кладёт MIS-RAG-PREP, тестовую базу — make test-seed"
+	@echo "готово: тестовый Postgres на порту $(POSTGRES_TEST_PORT). Полная база — в MIS-RAG-PREP на 5432"
 
 down:
 	docker compose down
@@ -89,10 +91,13 @@ eval:
 	go run ./eval -label "$(label)" $(if $(misses),-misses,)
 
 test-fixture:
-	./test/fixtures/dump.sh
+	POSTGRES_COMPOSE_DIR=$(or $(from),../MIS-RAG-PREP) ./test/fixtures/dump.sh
 
 test-seed:
 	./test/fixtures/load.sh $(or $(db),medialog_test)
+
+test-fixture-run:
+	POSTGRES_PORT=$(POSTGRES_TEST_PORT) POSTGRES_DB_NAME=medialog_test go test -tags integration -count=1 ./test/...
 
 queries:
 	@docker compose exec -e PGPASSWORD=$(POSTGRES_PASSWORD) postgres \

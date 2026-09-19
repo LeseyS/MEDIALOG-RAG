@@ -37,6 +37,7 @@ type SearchRequest struct {
 }
 
 type SearchResponse struct {
+	QueryID  int               `json:"query_id,omitempty"`
 	Sections []SectionResponse `json:"sections"`
 }
 

@@ -19,6 +19,9 @@ type fakePostgres struct {
 	pingErr      error
 	saved        []domain.QueryLog
 	saveErr      error
+	feedback     []domain.Feedback
+	deleted      []int
+	feedbackErr  error
 	chunks       map[int][]domain.Chunk
 	chunksErr    error
 	scored       []domain.ScoredKey
@@ -147,10 +150,26 @@ func (f *fakePostgres) ChunksBySectionIDs(_ context.Context, sectionIDs []int) (
 	return out, nil
 }
 
-func (f *fakePostgres) SaveQuery(_ context.Context, entry domain.QueryLog) error {
+func (f *fakePostgres) SaveQuery(_ context.Context, entry domain.QueryLog) (int, error) {
 	f.saved = append(f.saved, entry)
 
-	return f.saveErr
+	if f.saveErr != nil {
+		return 0, f.saveErr
+	}
+
+	return len(f.saved), nil
+}
+
+func (f *fakePostgres) SaveFeedback(_ context.Context, feedback domain.Feedback) error {
+	f.feedback = append(f.feedback, feedback)
+
+	return f.feedbackErr
+}
+
+func (f *fakePostgres) DeleteFeedback(_ context.Context, queryID int) error {
+	f.deleted = append(f.deleted, queryID)
+
+	return f.feedbackErr
 }
 
 func (f *fakePostgres) Ping(_ context.Context) error {

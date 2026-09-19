@@ -104,6 +104,54 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/v1/feedback:
+    post:
+      tags: [поиск]
+      summary: Оценить ответ
+      description: |
+        Оценка привязывается к вопросу по `query_id` из ответа `/search` или `/answer`.
+        Повторная отправка перезаписывает оценку, `helpful: null` снимает её —
+        строка оценки удаляется, третьего состояния в базе нет.
+
+        Оценки нужны, чтобы понимать, где поиск врёт: они складываются в базу
+        и попадают в набор для метрик качества.
+      operationId: saveFeedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackRequest'
+      responses:
+        "204":
+          description: Оценка сохранена или снята
+        "400":
+          description: Битый JSON, нет query_id или слишком длинный комментарий
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid:
+                  value: {error: "invalid query id"}
+                long:
+                  value: {error: "comment is too long"}
+        "404":
+          description: Вопроса с таким идентификатором нет
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missing:
+                  value: {error: "query not found"}
+        "500":
+          description: База недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /api/v1/images/{id}:
     get:
       tags: [картинки]
@@ -247,6 +295,13 @@ components:
       type: object
       required: [sections]
       properties:
+        query_id:
+          type: integer
+          description: |
+            Идентификатор записанного вопроса, по нему отправляется оценка.
+            Отсутствует, если запись вопросов выключена — тогда кнопки оценки
+            показывать не нужно.
+          example: 42
         sections:
           type: array
           description: Разделы в порядке релевантности. Пустой массив — ничего не нашлось.
@@ -257,6 +312,10 @@ components:
       type: object
       required: [answer, degraded, sections]
       properties:
+        query_id:
+          type: integer
+          description: Идентификатор записанного вопроса, по нему отправляется оценка.
+          example: 42
         answer:
           type: string
           description: Ответ модели. Пустая строка, когда degraded.
@@ -372,6 +431,26 @@ components:
         error:
           type: string
           description: Причина, когда ok равно false.
+
+    FeedbackRequest:
+      type: object
+      required: [query_id, helpful]
+      properties:
+        query_id:
+          type: integer
+          description: Из поля query_id ответа /search или /answer.
+          example: 42
+        helpful:
+          type: boolean
+          nullable: true
+          description: |
+            true — ответ помог, false — не помог, null — оценка снята.
+          example: false
+        comment:
+          type: string
+          maxLength: 2000
+          description: Необязательное пояснение, что именно не так.
+          example: описан старый интерфейс, в новой версии кнопка в другом месте
 
     ErrorResponse:
       type: object

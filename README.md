@@ -14,7 +14,7 @@ HTTP API, поиск, обращение к LLM, метрики качества
 
 | | откуда | зачем |
 |---|---|---|
-| Postgres | `make up` здесь или в `MIS-RAG-PREP` | разделы, чанки, векторы |
+| Postgres с данными | `MIS-RAG-PREP`: `make up`, порт 5432 | разделы, чанки, векторы |
 | сайдкар эмбеддингов, порт 8081 | `MIS-RAG-PREP`: `make serve` | вектор вопроса |
 | это приложение, порт 8080 | `make run` | API |
 
@@ -23,16 +23,19 @@ HTTP API, поиск, обращение к LLM, метрики качества
 
 ```bash
 make env                 # .env из .env.example
-make up                  # Postgres в docker
-make run                 # API на 8080
+make run                 # API на 8080, база берётся из MIS-RAG-PREP
 ```
+
+`make up` здесь поднимает **отдельный** Postgres на 5433 — он нужен только тестам,
+боевых данных в нём нет.
 
 Базу наполняет `MIS-RAG-PREP` — здесь нет ни миграций, ни индексатора.
 Для разработки без полного корпуса есть фикстура на 40 разделов:
 
 ```bash
-make test-seed                                       # база medialog_test
-POSTGRES_DB_NAME=medialog_test make test-integration
+make up                 # тестовый Postgres на 5433
+make test-seed          # база medialog_test из test/fixtures
+make test-fixture-run   # сюита против фикстуры
 ```
 
 ## Три ручки

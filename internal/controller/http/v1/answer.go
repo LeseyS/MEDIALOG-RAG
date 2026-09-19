@@ -51,7 +51,8 @@ func (h *Handlers) Answer(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.logAnswer(request.Query, answer, time.Since(started))
-	h.storeQuery(r, dto.QueryLogIn{
+
+	queryID := h.storeQuery(r, dto.QueryLogIn{
 		Kind:             domain.QueryKindAnswer,
 		Query:            request.Query,
 		Sections:         len(answer.Sections),
@@ -61,9 +62,21 @@ func (h *Handlers) Answer(w http.ResponseWriter, r *http.Request) {
 		PromptTokens:     answer.PromptTokens,
 		CompletionTokens: answer.CompletionTokens,
 		TookMS:           int(time.Since(started).Milliseconds()),
+		Answer:           h.storedAnswer(answer.Answer),
 	}, answer.Sections)
 
-	render.JSON(w, dto.NewAnswerResponse(answer), http.StatusOK)
+	response := dto.NewAnswerResponse(answer)
+	response.QueryID = queryID
+
+	render.JSON(w, response, http.StatusOK)
+}
+
+func (h *Handlers) storedAnswer(answer string) string {
+	if !h.search.StoreAnswers {
+		return ""
+	}
+
+	return answer
 }
 
 func (h *Handlers) logAnswer(query string, answer dto.AnswerOut, took time.Duration) {

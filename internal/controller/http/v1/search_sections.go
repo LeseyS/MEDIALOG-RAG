@@ -47,19 +47,23 @@ func (h *Handlers) SearchSections(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.logQuery(request.Query, sections, time.Since(started))
-	h.storeQuery(r, dto.QueryLogIn{
+
+	queryID := h.storeQuery(r, dto.QueryLogIn{
 		Kind:     domain.QueryKindSearch,
 		Query:    request.Query,
 		Sections: len(sections),
 		TookMS:   int(time.Since(started).Milliseconds()),
 	}, sections)
 
-	render.JSON(w, dto.NewSearchResponse(sections), http.StatusOK)
+	response := dto.NewSearchResponse(sections)
+	response.QueryID = queryID
+
+	render.JSON(w, response, http.StatusOK)
 }
 
-func (h *Handlers) storeQuery(r *http.Request, entry dto.QueryLogIn, sections []dto.SearchSectionsOut) {
+func (h *Handlers) storeQuery(r *http.Request, entry dto.QueryLogIn, sections []dto.SearchSectionsOut) int {
 	if !h.search.StoreQueries {
-		return
+		return 0
 	}
 
 	if len(sections) > 0 {
@@ -67,7 +71,7 @@ func (h *Handlers) storeQuery(r *http.Request, entry dto.QueryLogIn, sections []
 		entry.TopScore = sections[0].Score
 	}
 
-	h.useCase.RecordQuery(r.Context(), entry)
+	return h.useCase.RecordQuery(r.Context(), entry)
 }
 
 func (h *Handlers) logQuery(query string, sections []dto.SearchSectionsOut, took time.Duration) {

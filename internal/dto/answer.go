@@ -23,6 +23,7 @@ type AnswerRequest struct {
 }
 
 type AnswerResponse struct {
+	QueryID  int               `json:"query_id,omitempty"`
 	Answer   string            `json:"answer"`
 	Model    string            `json:"model,omitempty"`
 	Degraded bool              `json:"degraded"`
@@ -53,4 +54,10 @@ func NewAnswerResponse(answer AnswerOut) AnswerResponse {
 	}
 
 	return response
+}
+
+type FeedbackRequest struct {
+	QueryID int    `json:"query_id"`
+	Helpful *bool  `json:"helpful"`
+	Comment string `json:"comment"`
 }

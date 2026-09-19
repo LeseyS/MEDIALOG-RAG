@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict azWkUvQrB5kJ0k1szn3jpqTqv1CkbZQp3vIjx2EHHxOoCiz4g7P1jF9nNejjVAS
+\restrict apxvtzJhBE5LzCq1JXEQWfHI7rWHszAds0lPlDZpDAFFVbJU5ow4dYOhQoxsSoN
 
 -- Dumped from database version 16.15 (Debian 16.15-1.pgdg12+2)
 -- Dumped by pg_dump version 16.15 (Debian 16.15-1.pgdg12+2)
@@ -72,6 +72,19 @@ ALTER SEQUENCE public.chunks_id_seq OWNED BY public.chunks.id;
 
 
 --
+-- Name: feedback; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.feedback (
+    query_id bigint NOT NULL,
+    user_id bigint,
+    helpful boolean NOT NULL,
+    comment text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: images; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -121,7 +134,9 @@ CREATE TABLE public.queries (
     prompt_tokens integer DEFAULT 0 NOT NULL,
     completion_tokens integer DEFAULT 0 NOT NULL,
     took_ms integer DEFAULT 0 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    user_id bigint,
+    answer text
 );
 
 
@@ -192,6 +207,50 @@ ALTER SEQUENCE public.sections_id_seq OWNED BY public.sections.id;
 
 
 --
+-- Name: sessions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sessions (
+    token_hash text NOT NULL,
+    user_id bigint NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone NOT NULL
+);
+
+
+--
+-- Name: users; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.users (
+    id bigint NOT NULL,
+    email text NOT NULL,
+    password_hash text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    disabled_at timestamp with time zone
+);
+
+
+--
+-- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.users_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
+
+
+--
 -- Name: chunks id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -220,6 +279,13 @@ ALTER TABLE ONLY public.sections ALTER COLUMN id SET DEFAULT nextval('public.sec
 
 
 --
+-- Name: users id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
 -- Name: chunks chunks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -233,6 +299,14 @@ ALTER TABLE ONLY public.chunks
 
 ALTER TABLE ONLY public.chunks
     ADD CONSTRAINT chunks_section_id_ordinal_key UNIQUE (section_id, ordinal);
+
+
+--
+-- Name: feedback feedback_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.feedback
+    ADD CONSTRAINT feedback_pkey PRIMARY KEY (query_id);
 
 
 --
@@ -284,6 +358,30 @@ ALTER TABLE ONLY public.sections
 
 
 --
+-- Name: sessions sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sessions
+    ADD CONSTRAINT sessions_pkey PRIMARY KEY (token_hash);
+
+
+--
+-- Name: users users_email_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_email_key UNIQUE (email);
+
+
+--
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: chunks_embedding_hnsw_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -309,6 +407,13 @@ CREATE INDEX chunks_section_id_idx ON public.chunks USING btree (section_id);
 --
 
 CREATE INDEX chunks_tsv_gin_idx ON public.chunks USING gin (tsv);
+
+
+--
+-- Name: feedback_helpful_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX feedback_helpful_idx ON public.feedback USING btree (helpful);
 
 
 --
@@ -340,10 +445,31 @@ CREATE INDEX queries_kind_idx ON public.queries USING btree (kind);
 
 
 --
+-- Name: queries_user_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX queries_user_id_idx ON public.queries USING btree (user_id, id DESC);
+
+
+--
 -- Name: sections_breadcrumbs_gin_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX sections_breadcrumbs_gin_idx ON public.sections USING gin (breadcrumbs);
+
+
+--
+-- Name: sessions_expires_at_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sessions_expires_at_idx ON public.sessions USING btree (expires_at);
+
+
+--
+-- Name: sessions_user_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sessions_user_id_idx ON public.sessions USING btree (user_id);
 
 
 --
@@ -355,11 +481,43 @@ ALTER TABLE ONLY public.chunks
 
 
 --
+-- Name: feedback feedback_query_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.feedback
+    ADD CONSTRAINT feedback_query_id_fkey FOREIGN KEY (query_id) REFERENCES public.queries(id) ON DELETE CASCADE;
+
+
+--
+-- Name: feedback feedback_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.feedback
+    ADD CONSTRAINT feedback_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: images images_section_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.images
     ADD CONSTRAINT images_section_id_fkey FOREIGN KEY (section_id) REFERENCES public.sections(id) ON DELETE CASCADE;
+
+
+--
+-- Name: queries queries_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.queries
+    ADD CONSTRAINT queries_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: sessions sessions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sessions
+    ADD CONSTRAINT sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -386,6 +544,14 @@ GRANT SELECT,USAGE ON SEQUENCE public.chunks_id_seq TO medialog_prep;
 
 
 --
+-- Name: TABLE feedback; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.feedback TO medialog_prep;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.feedback TO medialog_rt;
+
+
+--
 -- Name: TABLE images; Type: ACL; Schema: public; Owner: -
 --
 
@@ -406,6 +572,20 @@ GRANT SELECT,USAGE ON SEQUENCE public.images_id_seq TO medialog_prep;
 
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.queries TO medialog_prep;
 GRANT SELECT,INSERT ON TABLE public.queries TO medialog_rt;
+
+
+--
+-- Name: COLUMN queries.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(user_id) ON TABLE public.queries TO medialog_rt;
+
+
+--
+-- Name: COLUMN queries.answer; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(answer) ON TABLE public.queries TO medialog_rt;
 
 
 --
@@ -432,6 +612,30 @@ GRANT SELECT,USAGE ON SEQUENCE public.sections_id_seq TO medialog_prep;
 
 
 --
+-- Name: TABLE sessions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.sessions TO medialog_prep;
+GRANT SELECT,INSERT,DELETE ON TABLE public.sessions TO medialog_rt;
+
+
+--
+-- Name: TABLE users; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.users TO medialog_prep;
+GRANT SELECT,INSERT ON TABLE public.users TO medialog_rt;
+
+
+--
+-- Name: SEQUENCE users_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.users_id_seq TO medialog_prep;
+GRANT SELECT,USAGE ON SEQUENCE public.users_id_seq TO medialog_rt;
+
+
+--
 -- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: public; Owner: -
 --
 
@@ -450,5 +654,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT ON TABL
 -- PostgreSQL database dump complete
 --
 
-\unrestrict azWkUvQrB5kJ0k1szn3jpqTqv1CkbZQp3vIjx2EHHxOoCiz4g7P1jF9nNejjVAS
+\unrestrict apxvtzJhBE5LzCq1JXEQWfHI7rWHszAds0lPlDZpDAFFVbJU5ow4dYOhQoxsSoN
 

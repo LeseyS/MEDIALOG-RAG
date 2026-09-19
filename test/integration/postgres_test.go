@@ -220,7 +220,9 @@ func (s *Suite) TestRuntimeRoleStoresQueries() {
 }
 
 func (s *Suite) storedQueryMatches(ctx context.Context, entry domain.QueryLog) {
-	s.NoError(s.repo.SaveQuery(ctx, entry))
+	id, err := s.repo.SaveQuery(ctx, entry)
+	s.NoError(err)
+	s.Positive(id)
 
 	var (
 		kind     string
@@ -233,7 +235,7 @@ func (s *Suite) storedQueryMatches(ctx context.Context, entry domain.QueryLog) {
 		tookMS   int
 	)
 
-	err := transaction.TryExtractTX(ctx).
+	err = transaction.TryExtractTX(ctx).
 		QueryRow(ctx, `select kind, query, sections, top_section_key, degraded, reason, model, took_ms
 			from queries order by id desc limit 1`).
 		Scan(&kind, &query, &sections, &topKey, &degraded, &reason, &model, &tookMS)
@@ -251,14 +253,15 @@ func (s *Suite) storedQueryMatches(ctx context.Context, entry domain.QueryLog) {
 
 func (s *Suite) TestEmptyOptionalFieldsBecomeNull() {
 	s.inRolledBackTX(func(ctx context.Context) {
-		s.NoError(s.repo.SaveQuery(ctx, domain.QueryLog{
+		_, err := s.repo.SaveQuery(ctx, domain.QueryLog{
 			Kind:  domain.QueryKindSearch,
 			Query: "пароль пользователя",
-		}))
+		})
+		s.NoError(err)
 
 		var topKey, reason, model *string
 
-		err := transaction.TryExtractTX(ctx).
+		err = transaction.TryExtractTX(ctx).
 			QueryRow(ctx, `select top_section_key, reason, model from queries order by id desc limit 1`).
 			Scan(&topKey, &reason, &model)
 
@@ -266,5 +269,78 @@ func (s *Suite) TestEmptyOptionalFieldsBecomeNull() {
 		s.Nil(topKey)
 		s.Nil(reason)
 		s.Nil(model)
+	})
+}
+
+func (s *Suite) TestFeedbackIsStoredAndReplaced() {
+	s.inRolledBackTX(func(ctx context.Context) {
+		queryID, err := s.repo.SaveQuery(ctx, domain.QueryLog{
+			Kind:  domain.QueryKindAnswer,
+			Query: "как настроить сетку расписания",
+		})
+		s.NoError(err)
+		s.Positive(queryID)
+
+		s.NoError(s.repo.SaveFeedback(ctx, domain.Feedback{QueryID: queryID, Helpful: false, Comment: "описан старый интерфейс"}))
+
+		var (
+			helpful bool
+			comment string
+		)
+
+		read := func() {
+			s.NoError(transaction.TryExtractTX(ctx).
+				QueryRow(ctx, `select helpful, coalesce(comment, '') from feedback where query_id = $1`, queryID).
+				Scan(&helpful, &comment))
+		}
+
+		read()
+		s.False(helpful)
+		s.Equal("описан старый интерфейс", comment)
+
+		s.NoError(s.repo.SaveFeedback(ctx, domain.Feedback{QueryID: queryID, Helpful: true}))
+
+		read()
+		s.True(helpful, "повторная оценка должна перезаписывать прежнюю")
+		s.Empty(comment)
+
+		s.NoError(s.repo.DeleteFeedback(ctx, queryID))
+
+		var left int
+		s.NoError(transaction.TryExtractTX(ctx).
+			QueryRow(ctx, `select count(*) from feedback where query_id = $1`, queryID).Scan(&left))
+		s.Zero(left)
+	})
+}
+
+func (s *Suite) TestFeedbackForUnknownQueryIsRejected() {
+	s.inRolledBackTX(func(ctx context.Context) {
+		err := s.repo.SaveFeedback(ctx, domain.Feedback{QueryID: 999999999, Helpful: true})
+
+		s.ErrorIs(err, domain.ErrNotFound)
+	})
+}
+
+func (s *Suite) TestAnswerIsStoredWhenGiven() {
+	s.inRolledBackTX(func(ctx context.Context) {
+		id, err := s.repo.SaveQuery(ctx, domain.QueryLog{
+			Kind:   domain.QueryKindAnswer,
+			Query:  "как настроить сетку расписания",
+			Answer: "Откройте меню Настройка.",
+		})
+		s.NoError(err)
+
+		var stored *string
+		s.NoError(transaction.TryExtractTX(ctx).
+			QueryRow(ctx, `select answer from queries where id = $1`, id).Scan(&stored))
+		s.NotNil(stored)
+		s.Equal("Откройте меню Настройка.", *stored)
+
+		id, err = s.repo.SaveQuery(ctx, domain.QueryLog{Kind: domain.QueryKindSearch, Query: "пароль"})
+		s.NoError(err)
+
+		s.NoError(transaction.TryExtractTX(ctx).
+			QueryRow(ctx, `select answer from queries where id = $1`, id).Scan(&stored))
+		s.Nil(stored, "пустой ответ должен лечь как NULL, а не пустая строка")
 	})
 }

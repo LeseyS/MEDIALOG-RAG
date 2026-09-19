@@ -3,15 +3,16 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 service="${POSTGRES_SERVICE:-postgres}"
+compose_dir="${POSTGRES_COMPOSE_DIR:-.}"
 user="${POSTGRES_SUPERUSER:-postgres}"
 password="${POSTGRES_SUPERPASSWORD:-postgres}"
 database="${1:-medialog_test}"
 
 run() {
-	docker compose exec -T -e PGPASSWORD="$password" "$service" psql -qAt -U "$user" -d "$@"
+	docker compose --project-directory "$compose_dir" exec -T -e PGPASSWORD="$password" "$service" psql -qAt -U "$user" -d "$@"
 }
 
-docker compose exec -T -e PGPASSWORD="$password" "$service" \
+docker compose --project-directory "$compose_dir" exec -T -e PGPASSWORD="$password" "$service" \
 	psql -qAt -U "$user" -d postgres -c "drop database if exists $database" -c "create database $database"
 
 run "$database" -c "do \$\$ begin

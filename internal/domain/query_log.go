@@ -17,4 +17,5 @@ type QueryLog struct {
 	PromptTokens     int
 	CompletionTokens int
 	TookMS           int
+	Answer           string
 }

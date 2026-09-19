@@ -27,6 +27,7 @@ func Router(r *chi.Mux, uc *usecase.UseCase, cfg config.Config) {
 		r.Route("/v1", func(r chi.Router) {
 			r.Post("/search", handlers.SearchSections)
 			r.Post("/answer", handlers.Answer)
+			r.Post("/feedback", handlers.Feedback)
 			r.Get("/images/{id}", handlers.ImageByID)
 			r.Get("/health", handlers.Health)
 		})

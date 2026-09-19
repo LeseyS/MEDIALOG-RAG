@@ -8,15 +8,18 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/transaction"
 )
 
-func (p *Postgres) SaveQuery(ctx context.Context, entry domain.QueryLog) error {
+func (p *Postgres) SaveQuery(ctx context.Context, entry domain.QueryLog) (int, error) {
 	sql := `insert into queries
 		(kind, query, sections, top_section_key, top_score, degraded, reason,
-		 model, prompt_tokens, completion_tokens, took_ms)
-		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`
+		 model, prompt_tokens, completion_tokens, took_ms, answer)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		returning id`
 
 	txOrPool := transaction.TryExtractTX(ctx)
 
-	_, err := txOrPool.Exec(ctx, sql,
+	var id int
+
+	err := txOrPool.QueryRow(ctx, sql,
 		entry.Kind,
 		entry.Query,
 		entry.Sections,
@@ -28,12 +31,13 @@ func (p *Postgres) SaveQuery(ctx context.Context, entry domain.QueryLog) error {
 		entry.PromptTokens,
 		entry.CompletionTokens,
 		entry.TookMS,
-	)
+		nullable(entry.Answer),
+	).Scan(&id)
 	if err != nil {
-		return fmt.Errorf("save query: %w", err)
+		return 0, fmt.Errorf("save query: %w", err)
 	}
 
-	return nil
+	return id, nil
 }
 
 func nullable(value string) any {

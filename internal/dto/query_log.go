@@ -1,5 +1,12 @@
 package dto
 
+type FeedbackIn struct {
+	QueryID int
+	UserID  int
+	Helpful *bool
+	Comment string
+}
+
 type QueryLogIn struct {
 	Kind             string
 	Query            string
@@ -12,4 +19,5 @@ type QueryLogIn struct {
 	PromptTokens     int
 	CompletionTokens int
 	TookMS           int
+	Answer           string
 }

@@ -3,12 +3,13 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 service="${POSTGRES_SERVICE:-postgres}"
+compose_dir="${POSTGRES_COMPOSE_DIR:-.}"
 user="${POSTGRES_SUPERUSER:-postgres}"
 password="${POSTGRES_SUPERPASSWORD:-postgres}"
 database="${POSTGRES_DB_NAME:-medialog}"
 
 psql() {
-	docker compose exec -T -e PGPASSWORD="$password" "$service" psql -qAt -U "$user" -d "$database" "$@"
+	docker compose --project-directory "$compose_dir" exec -T -e PGPASSWORD="$password" "$service" psql -qAt -U "$user" -d "$database" "$@"
 }
 
 keys="$(paste -sd, - < "$here/keys.txt" | sed "s/[^,]*/'&'/g")"
@@ -20,7 +21,7 @@ if [ -n "$missing" ]; then
 	exit 1
 fi
 
-docker compose exec -T -e PGPASSWORD="$password" "$service" \
+docker compose --project-directory "$compose_dir" exec -T -e PGPASSWORD="$password" "$service" \
 	pg_dump -U "$user" -d "$database" --schema-only --no-owner \
 	> "$here/schema.sql"
 
