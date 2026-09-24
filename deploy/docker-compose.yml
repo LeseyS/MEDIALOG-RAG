@@ -75,23 +75,49 @@ services:
       embedder:
         condition: service_started
     environment:
-      LOGGER_LEVEL: ${LOGGER_LEVEL:-info}
-      LOGGER_PRETTY_CONSOLE: "false"
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: "5432"
-      POSTGRES_DB_NAME: ${POSTGRES_DB_NAME:-medialog}
-      POSTGRES_USER: ${POSTGRES_RUNTIME_USER:-medialog_rt}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      EMBEDDER_URL: http://embedder:8081
-      HELP_IMAGES_DIR: /data/images
-      HELP_SOURCE_DIR: /data/help
-      AUTH_ALLOWED_EMAIL_DOMAINS: ${AUTH_ALLOWED_EMAIL_DOMAINS:-}
-      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
-      LLM_ENABLED: ${LLM_ENABLED:-false}
-      LLM_MODEL: ${LLM_MODEL:-}
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      SEARCH_STORE_ANSWERS: ${SEARCH_STORE_ANSWERS:-false}
-      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      - LOGGER_PRETTY_CONSOLE=false
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB_NAME=${POSTGRES_DB_NAME:-medialog}
+      - POSTGRES_USER=${POSTGRES_RUNTIME_USER:-medialog_rt}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - EMBEDDER_URL=http://embedder:8081
+      - HELP_IMAGES_DIR=/data/images
+      - HELP_SOURCE_DIR=/data/help
+      - LOGGER_LEVEL
+      - CORS_ALLOWED_ORIGINS
+      - HTTP_READ_TIMEOUT
+      - HTTP_WRITE_TIMEOUT
+      - AUTH_ALLOWED_EMAIL_DOMAINS
+      - AUTH_MIN_PASSWORD_LENGTH
+      - AUTH_SESSION_TTL
+      - AUTH_COOKIE_SECURE
+      - AUTH_MAX_LOGIN_ATTEMPTS
+      - AUTH_LOGIN_WINDOW
+      - AUTH_BCRYPT_COST
+      - EMBEDDER_TIMEOUT
+      - EMBEDDER_DIM
+      - SEARCH_CANDIDATE_LIMIT
+      - SEARCH_TOP_K
+      - SEARCH_RRF_CONSTANT
+      - SEARCH_LOG_QUERIES
+      - SEARCH_STORE_QUERIES
+      - SEARCH_STORE_ANSWERS
+      - SEARCH_REWRITE
+      - SEARCH_REWRITE_VARIANTS
+      - SEARCH_REWRITE_WEIGHT
+      - LLM_ENABLED
+      - LLM_MODEL
+      - LLM_TIMEOUT
+      - LLM_MAX_SECTIONS
+      - LLM_MAX_TOKENS
+      - LLM_CONTEXT_CHARS
+      - LLM_REASONING
+      - LLM_TEMPERATURE
+      - OPENROUTER_API_KEY
+      - OPENROUTER_URL
+      - HELP_CHM_FILE
+      - HTTPS_PROXY
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
