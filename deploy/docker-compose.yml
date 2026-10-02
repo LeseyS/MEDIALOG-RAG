@@ -19,10 +19,12 @@ services:
     restart: unless-stopped
 
   migrate:
-    image: ${IMAGE_PREFIX:-ghcr.io/leseys}/medialog-migrations:${MIGRATIONS_TAG:-latest}
+    image: migrate/migrate:v4.20.1
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - ./migrations:/migrations:ro
     command:
       - -path=/migrations
       - -database=postgres://${POSTGRES_SUPERUSER:-postgres}:${POSTGRES_SUPERPASSWORD}@postgres:5432/${POSTGRES_DB_NAME:-medialog}?sslmode=disable
@@ -53,10 +55,10 @@ services:
     restart: "no"
 
   embedder:
-    image: ${IMAGE_PREFIX:-ghcr.io/leseys}/medialog-embedder:${EMBEDDER_TAG:-latest}
+    image: ${IMAGE_PREFIX:-ghcr.io/leseys}/embedder:${EMBEDDER_TAG:?pin the embedder version, e.g. sha-84a4833}
     environment:
-      MEDIALOG_EMBEDDING_MODEL: ${MEDIALOG_EMBEDDING_MODEL:-deepvk/USER-bge-m3}
-      MEDIALOG_EMBEDDING_BATCH: ${MEDIALOG_EMBEDDING_BATCH:-16}
+      - EMBEDDER_MODEL=deepvk/USER-bge-m3
+      - EMBEDDER_BATCH
     volumes:
       - models:/models
     healthcheck:

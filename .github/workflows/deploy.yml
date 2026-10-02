@@ -85,7 +85,7 @@ jobs:
       - name: Ship the compose file
         env:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
-        run: scp deploy/docker-compose.yml deploy/restart.sh "$TARGET:/opt/medialog/"
+        run: scp -r deploy/docker-compose.yml deploy/restart.sh migrations "$TARGET:/opt/medialog/"
 
       - name: Restart the stack
         env:

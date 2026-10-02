@@ -5,26 +5,36 @@ include .env
 export
 endif
 
-DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/medialog?sslmode=disable
 BIN_DIR := bin
 IMAGE ?= medialog-rag:latest
-POSTGRES_TEST_PORT ?= 5433
+MIGRATIONS_DIR := migrations
+COMPOSE_DSN = postgres://$(POSTGRES_SUPERUSER):$(POSTGRES_SUPERPASSWORD)@postgres:5432/$(POSTGRES_DB_NAME)?sslmode=disable
+MIGRATE = docker compose run --rm migrate -path=/migrations -database=$(COMPOSE_DSN)
 
 .DEFAULT_GOAL := help
 
-.PHONY: help env up down clean logs ps psql psql-rt \
+.PHONY: help env up down clean logs ps psql psql-rt psql-prep \
+        migrate-up migrate-down migrate-version migrate-force migrate-create \
         build image run fmt vet test test-integration test-fixture test-seed test-fixture-run eval queries lint tidy check
 
 help:
 	@echo "Окружение"
 	@echo "  make env              создать .env из .env.example"
-	@echo "  make up               поднять Postgres для тестов на порту $(POSTGRES_TEST_PORT)"
+	@echo "  make up               поднять Postgres, накатить миграции, выставить пароли ролям"
 	@echo "  make down             остановить контейнеры, данные сохранить"
 	@echo "  make clean            остановить контейнеры и УДАЛИТЬ том с данными"
 	@echo "  make logs             логи Postgres"
 	@echo "  make ps               состояние сервисов"
 	@echo "  make psql             psql под суперпользователем"
-	@echo "  make psql-rt          psql под read-only ролью medialog_rt"
+	@echo "  make psql-rt          psql под ролью рантайма medialog_rt"
+	@echo "  make psql-prep        psql под ролью индексатора medialog_prep"
+	@echo
+	@echo "Миграции — схема принадлежит этому репозиторию"
+	@echo "  make migrate-up                накатить все"
+	@echo "  make migrate-down              откатить одну"
+	@echo "  make migrate-version           текущая версия"
+	@echo "  make migrate-force v=N         снять dirty-состояние"
+	@echo "  make migrate-create name=foo   создать пару файлов"
 	@echo
 	@echo "Разработка"
 	@echo "  make build            собрать бинарник в $(BIN_DIR)/"
@@ -35,7 +45,7 @@ help:
 	@echo "  make test             go test"
 	@echo "  make test-integration тесты против живой БД (нужен make up)"
 	@echo "  make eval             метрики поиска, дописывает eval/results.csv"
-	@echo "  make test-fixture     пересобрать фикстуру из живой базы"
+	@echo "  make test-fixture     пересобрать фикстуру из базы medialog"
 	@echo "  make test-seed        залить фикстуру в базу medialog_test"
 	@echo "  make test-fixture-run прогнать сюиту против фикстуры"
 	@echo "  make queries          вопросы сотрудников из БД для пополнения eval"
@@ -48,7 +58,8 @@ env:
 
 up:
 	docker compose up -d --wait postgres
-	@echo "готово: тестовый Postgres на порту $(POSTGRES_TEST_PORT). Полная база — в MIS-RAG-PREP на 5432"
+	docker compose up migrate db-roles
+	@echo "готово: Postgres на порту $(or $(POSTGRES_PORT),5432), миграции накачены, пароли ролям выставлены"
 
 down:
 	docker compose down
@@ -70,6 +81,28 @@ psql:
 psql-rt:
 	docker compose exec -e PGPASSWORD=$(POSTGRES_PASSWORD) postgres \
 		psql -U $(POSTGRES_USER) -d $(POSTGRES_DB_NAME)
+
+psql-prep:
+	docker compose exec -e PGPASSWORD=$(POSTGRES_PREP_PASSWORD) postgres \
+		psql -U medialog_prep -d $(POSTGRES_DB_NAME)
+
+migrate-up:
+	$(MIGRATE) up
+
+migrate-down:
+	$(MIGRATE) down 1
+
+migrate-version:
+	$(MIGRATE) version
+
+migrate-force:
+	@test -n "$(v)" || { echo "укажите версию: make migrate-force v=7"; exit 1; }
+	$(MIGRATE) force $(v)
+
+migrate-create:
+	@test -n "$(name)" || { echo "укажите имя: make migrate-create name=add_feedback"; exit 1; }
+	docker run --rm -v "$(CURDIR)/$(MIGRATIONS_DIR):/migrations" migrate/migrate:v4.20.1 \
+		create -ext sql -dir /migrations -seq $(name)
 
 build:
 	go build -o $(BIN_DIR)/medialog ./cmd
@@ -96,13 +129,13 @@ eval:
 	go run ./eval -label "$(label)" $(if $(misses),-misses,)
 
 test-fixture:
-	POSTGRES_COMPOSE_DIR=$(or $(from),../MIS-RAG-PREP) ./test/fixtures/dump.sh
+	./test/fixtures/dump.sh
 
 test-seed:
 	./test/fixtures/load.sh $(or $(db),medialog_test)
 
 test-fixture-run:
-	POSTGRES_PORT=$(POSTGRES_TEST_PORT) POSTGRES_DB_NAME=medialog_test go test -tags integration -count=1 ./test/...
+	POSTGRES_DB_NAME=medialog_test go test -tags integration -count=1 ./test/...
 
 queries:
 	@docker compose exec -e PGPASSWORD=$(POSTGRES_PASSWORD) postgres \

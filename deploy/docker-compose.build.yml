@@ -2,9 +2,8 @@ name: medialog
 
 services:
   migrate:
-    build:
-      context: ../../MIS-RAG-PREP
-      dockerfile: Dockerfile.migrations
+    volumes:
+      - ../migrations:/migrations:ro
 
   embedder:
     build: ../../EMBEDDER
