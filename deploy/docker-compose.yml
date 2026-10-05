@@ -55,7 +55,7 @@ services:
     restart: "no"
 
   embedder:
-    image: ${IMAGE_PREFIX:-ghcr.io/leseys}/embedder:${EMBEDDER_TAG:?pin the embedder version, e.g. sha-84a4833}
+    image: ${IMAGE_PREFIX:-ghcr.io/leseys}/embedder:sha-84a4833
     environment:
       - EMBEDDER_MODEL=deepvk/USER-bge-m3
       - EMBEDDER_BATCH
