@@ -1,79 +1,79 @@
-7526	2	admin_users_27.png	images/admin_users_27.png	Рисунок 10.45. Протоколирование действий	0
-7528	4	admin_users_25.png	images/admin_users_25.png	Рисунок 10.43. Привязка прав к компьютерам	0
-7533	10	admin_users_03.png	images/admin_users_03.png	Рисунок 10.3. Редактирование роли	0
-7534	10	763.png	images/763.png		1
-7535	10	admin_users_53.png	images/admin_users_53.png	Рисунок 10.4. Список пользователей и перекрытых прав	2
-7536	10	689.png	images/689.png		3
-7537	10	641.png	images/641.png		4
-7556	16	admin_users_04.png	images/admin_users_04.png	Рисунок 10.5. Пользователь	0
-7557	16	admin_users_05.png	images/admin_users_05.png	Рисунок 10.6. Логин и пароль пользователя	1
-7558	16	admin_users_37.png	images/admin_users_37.png	Рисунок 10.7. Окно редактирования прав пользователя	2
-7559	16	762.png	images/762.png		3
-7560	16	641.png	images/641.png		4
-7561	16	763.png	images/763.png		5
-7570	21	admin_users_06.png	images/admin_users_06.png	Рисунок 10.8. Параметры пользователя	0
-7687	75	apps_scheduler_08.png	images/apps_scheduler_08.png	Рисунок 3. Сетевое устройство для внешней системы	0
-7688	75	apps_scheduler_09.png	images/apps_scheduler_09.png	Рисунок 4. Дополнительные параметры	1
-7734	109	admin_barcode_01.png	images/admin_barcode_01.png	Рисунок 24.1. Настройка сканера штрих-кодов	0
-7735	109	admin_barcode_02.png	images/admin_barcode_02.png	Рисунок 24.2. Личные настройки. Сканер штрих-кодов	1
-7764	139	admin_08.png	images/admin_08.png	Рисунок 1.8. Параметры пользователя	0
-7771	142	admin_01.png	images/admin_01.png	Рисунок 1.1. Изменение пароля для sa	0
-7772	142	admin_02.png	images/admin_02.png	Рисунок 1.2. Вход в систему с правами администратора	1
-7773	142	admin_03.png	images/admin_03.png	Рисунок 1.3. Создание администратора с дополнительным паролем	2
-7897	228	admin_commonparams_03.png	images/admin_commonparams_03.png	Рисунок 11.3. Общесистемные параметры модулей	0
-7898	228	admin_commonparams_04.png	images/admin_commonparams_04.png	Рисунок 11.4. Запрос мастер-пароля	1
-7899	228	admin_commonparams_05.png	images/admin_commonparams_05.png	Рисунок 11.5. Сообщение о невозможности сохранить изменения	2
-7959	266	admin_start_04.png	images/admin_start_04.png	Рисунок 5.5. Выбор пользователя	0
-7960	266	admin_start_09.png	images/admin_start_09.png	Рисунок 5.6. Ошибка входа	1
-7961	266	passchange.jpg	images/passchange.jpg		2
-8385	528	286.png	images/286.png		0
-8386	528	216.png	images/216.png		1
-8387	528	mediafin_coupons_02.png	images/mediafin_coupons_02.png	Рисунок 11.1.4. Создание талона	2
-8388	528	812_1.png	images/812_1.png		3
-8389	528	invoice_create.jpg	images/invoice_create.jpg		4
-8390	528	printer_usual.jpg	images/printer_usual.jpg		5
-8391	528	220.png	images/220.png		6
-8392	528	294.png	images/294.png		7
-8448	553	812_1.png	images/812_1.png		0
-8449	553	240.png	images/240.png		1
-8731	661	directions_01.jpg	images/directions_01.jpg	Рисунок 7.1. Объект "Направления"	0
-9220	811	emr_merge_11.png	images/emr_merge_11.png	Рисунок 14. Утилита ToolSetup: настройка PMTPatDups.ini	0
-9221	811	emr_merge_12.png	images/emr_merge_12.png	Рисунок 15. Настройка соединения с базой данных	1
-9222	811	emr_merge_13.png	images/emr_merge_13.png	Рисунок 16. Служба PMT Patients Duplicate Server	2
-9223	811	emr_merge_14.png	images/emr_merge_14.png	Рисунок 17. Адрес службы поиска дубликатов пациентов	3
-9230	816	emr_mod_3_01.jpg	images/emr_mod_3_01.jpg	Рисунок 3.1. Пункт меню "Пациент"	0
-9231	816	emr_mod_3_02.jpg	images/emr_mod_3_02.jpg	Рисунок 3.2. Системные запросы модуля "ЭМК"	1
-12073	1903	planning_5_04.png	images/planning_5_04.png	Рисунок 5.4. Параметры элемента расписания	0
-12074	1903	planning_5_16.png	images/planning_5_16.png	Рисунок 5.5. Места проведения групповых занятий	1
-12075	1903	planning_5_05.png	images/planning_5_05.png	Рисунок 5.6. Доступные виды приема	2
-12076	1903	planning_5_33.png	images/planning_5_33.png	Рисунок 5.7. Доступные типы назначений	3
-12077	1903	planning_5_29.png	images/planning_5_29.png	Рисунок 5.8. Выбор типов направлений	4
-12078	1903	planning_5_30.png	images/planning_5_30.png	Рисунок 5.9. Выбор типов направлений по входящим услугам	5
-12079	1903	planning_5_22.png	images/planning_5_22.png	Рисунок 5.10. Несколько сеток расписания	6
-12080	1903	planning_5_31.png	images/planning_5_31.png	Рисунок 5.11. Пример отображения краткого комментария в сетке расписания, в режиме "дневной"	7
-12081	1903	planning_5_40.png	images/planning_5_40.png	Рисунок 5.12. Пример отображения краткого комментария в сетке расписания, в режиме "недельный"	8
-12087	1907	planning_5_32.png	images/planning_5_32.png	Рисунок 5.22. Задание сетки расписания	0
-12088	1907	planning_5_12.png	images/planning_5_12.png	Рисунок 5.23. Сетка расписания	1
-12105	1913	planning_5_221.jpg	images/planning_5_221.jpg	Рисунок 5.40. Окно параметров запроса	0
-12106	1913	planning_5_222.jpg	images/planning_5_222.jpg	Рисунок 5.41. Сетка расписания кабинетов	1
-12107	1913	288.png	images/288.png		2
-12108	1913	286.png	images/286.png		3
-12109	1913	290.png	images/290.png		4
-12110	1913	planning_5_223.jpg	images/planning_5_223.jpg	Рисунок 5.42. Редактирование записи в расписании кабинетов	5
-12111	1913	151.png	images/151.png		6
-12112	1913	error.png	images/error.png		7
-12163	1926	planning_6_23.jpg	images/planning_6_23.jpg	Рисунок 6.70. Печать конфликтов	0
-12164	1926	planning_6_24.jpg	images/planning_6_24.jpg	Рисунок 6.71. Отчет "Конфликты"	1
-12184	1935	planning_6_36.png	images/planning_6_36.png	Рисунок 6.64. Создание исключительного события	0
-12185	1935	planning_6_37.png	images/planning_6_37.png	Рисунок 6.65. Исключительное событие в расписании	1
-12186	1935	planning_6_84.png	images/planning_6_84.png	Рисунок 6.66. Предупреждение при превышении количества пациентов	2
-12187	1935	planning_6_07_2.png	images/planning_6_07_2.png	Рисунок 6.67. Предупреждение при превышении количества пациентов	3
-12188	1935	288.png	images/288.png		4
-12189	1935	planning_6_21.jpg	images/planning_6_21.jpg	Рисунок 6.68. Исключительные события	5
-12217	1947	017.png	images/017.png		0
-12218	1947	planning_6_44.png	images/planning_6_44.png	Рисунок 6.27. Запись на сложный вид приема	1
-12679	2098	288.png	images/288.png		0
-12749	2125	043.png	images/043.png		0
-12750	2125	283.png	images/283.png		1
-12751	2125	762.png	images/762.png		2
-12752	2125	mediastat_11.png	images/mediastat_11.png	Рисунок 2.16. Ручная связь таблиц	3
+13266	2	admin_users_27.png	images/admin_users_27.png	Рисунок 10.45. Протоколирование действий	0
+13268	4	admin_users_25.png	images/admin_users_25.png	Рисунок 10.43. Привязка прав к компьютерам	0
+13273	10	admin_users_03.png	images/admin_users_03.png	Рисунок 10.3. Редактирование роли	0
+13274	10	763.png	images/763.png		1
+13275	10	admin_users_53.png	images/admin_users_53.png	Рисунок 10.4. Список пользователей и перекрытых прав	2
+13276	10	689.png	images/689.png		3
+13277	10	641.png	images/641.png		4
+13296	16	admin_users_04.png	images/admin_users_04.png	Рисунок 10.5. Пользователь	0
+13297	16	admin_users_05.png	images/admin_users_05.png	Рисунок 10.6. Логин и пароль пользователя	1
+13298	16	admin_users_37.png	images/admin_users_37.png	Рисунок 10.7. Окно редактирования прав пользователя	2
+13299	16	762.png	images/762.png		3
+13300	16	641.png	images/641.png		4
+13301	16	763.png	images/763.png		5
+13310	21	admin_users_06.png	images/admin_users_06.png	Рисунок 10.8. Параметры пользователя	0
+13427	75	apps_scheduler_08.png	images/apps_scheduler_08.png	Рисунок 3. Сетевое устройство для внешней системы	0
+13428	75	apps_scheduler_09.png	images/apps_scheduler_09.png	Рисунок 4. Дополнительные параметры	1
+13474	109	admin_barcode_01.png	images/admin_barcode_01.png	Рисунок 24.1. Настройка сканера штрих-кодов	0
+13475	109	admin_barcode_02.png	images/admin_barcode_02.png	Рисунок 24.2. Личные настройки. Сканер штрих-кодов	1
+13504	139	admin_08.png	images/admin_08.png	Рисунок 1.8. Параметры пользователя	0
+13511	142	admin_01.png	images/admin_01.png	Рисунок 1.1. Изменение пароля для sa	0
+13512	142	admin_02.png	images/admin_02.png	Рисунок 1.2. Вход в систему с правами администратора	1
+13513	142	admin_03.png	images/admin_03.png	Рисунок 1.3. Создание администратора с дополнительным паролем	2
+13637	228	admin_commonparams_03.png	images/admin_commonparams_03.png	Рисунок 11.3. Общесистемные параметры модулей	0
+13638	228	admin_commonparams_04.png	images/admin_commonparams_04.png	Рисунок 11.4. Запрос мастер-пароля	1
+13639	228	admin_commonparams_05.png	images/admin_commonparams_05.png	Рисунок 11.5. Сообщение о невозможности сохранить изменения	2
+13699	266	admin_start_04.png	images/admin_start_04.png	Рисунок 5.5. Выбор пользователя	0
+13700	266	admin_start_09.png	images/admin_start_09.png	Рисунок 5.6. Ошибка входа	1
+13701	266	passchange.jpg	images/passchange.jpg		2
+14125	528	286.png	images/286.png		0
+14126	528	216.png	images/216.png		1
+14127	528	mediafin_coupons_02.png	images/mediafin_coupons_02.png	Рисунок 11.1.4. Создание талона	2
+14128	528	812_1.png	images/812_1.png		3
+14129	528	invoice_create.jpg	images/invoice_create.jpg		4
+14130	528	printer_usual.jpg	images/printer_usual.jpg		5
+14131	528	220.png	images/220.png		6
+14132	528	294.png	images/294.png		7
+14188	553	812_1.png	images/812_1.png		0
+14189	553	240.png	images/240.png		1
+14471	661	directions_01.jpg	images/directions_01.jpg	Рисунок 7.1. Объект "Направления"	0
+14960	811	emr_merge_11.png	images/emr_merge_11.png	Рисунок 14. Утилита ToolSetup: настройка PMTPatDups.ini	0
+14961	811	emr_merge_12.png	images/emr_merge_12.png	Рисунок 15. Настройка соединения с базой данных	1
+14962	811	emr_merge_13.png	images/emr_merge_13.png	Рисунок 16. Служба PMT Patients Duplicate Server	2
+14963	811	emr_merge_14.png	images/emr_merge_14.png	Рисунок 17. Адрес службы поиска дубликатов пациентов	3
+14970	816	emr_mod_3_01.jpg	images/emr_mod_3_01.jpg	Рисунок 3.1. Пункт меню "Пациент"	0
+14971	816	emr_mod_3_02.jpg	images/emr_mod_3_02.jpg	Рисунок 3.2. Системные запросы модуля "ЭМК"	1
+17813	1903	planning_5_04.png	images/planning_5_04.png	Рисунок 5.4. Параметры элемента расписания	0
+17814	1903	planning_5_16.png	images/planning_5_16.png	Рисунок 5.5. Места проведения групповых занятий	1
+17815	1903	planning_5_05.png	images/planning_5_05.png	Рисунок 5.6. Доступные виды приема	2
+17816	1903	planning_5_33.png	images/planning_5_33.png	Рисунок 5.7. Доступные типы назначений	3
+17817	1903	planning_5_29.png	images/planning_5_29.png	Рисунок 5.8. Выбор типов направлений	4
+17818	1903	planning_5_30.png	images/planning_5_30.png	Рисунок 5.9. Выбор типов направлений по входящим услугам	5
+17819	1903	planning_5_22.png	images/planning_5_22.png	Рисунок 5.10. Несколько сеток расписания	6
+17820	1903	planning_5_31.png	images/planning_5_31.png	Рисунок 5.11. Пример отображения краткого комментария в сетке расписания, в режиме "дневной"	7
+17821	1903	planning_5_40.png	images/planning_5_40.png	Рисунок 5.12. Пример отображения краткого комментария в сетке расписания, в режиме "недельный"	8
+17827	1907	planning_5_32.png	images/planning_5_32.png	Рисунок 5.22. Задание сетки расписания	0
+17828	1907	planning_5_12.png	images/planning_5_12.png	Рисунок 5.23. Сетка расписания	1
+17845	1913	planning_5_221.jpg	images/planning_5_221.jpg	Рисунок 5.40. Окно параметров запроса	0
+17846	1913	planning_5_222.jpg	images/planning_5_222.jpg	Рисунок 5.41. Сетка расписания кабинетов	1
+17847	1913	288.png	images/288.png		2
+17848	1913	286.png	images/286.png		3
+17849	1913	290.png	images/290.png		4
+17850	1913	planning_5_223.jpg	images/planning_5_223.jpg	Рисунок 5.42. Редактирование записи в расписании кабинетов	5
+17851	1913	151.png	images/151.png		6
+17852	1913	error.png	images/error.png		7
+17903	1926	planning_6_23.jpg	images/planning_6_23.jpg	Рисунок 6.70. Печать конфликтов	0
+17904	1926	planning_6_24.jpg	images/planning_6_24.jpg	Рисунок 6.71. Отчет "Конфликты"	1
+17924	1935	planning_6_36.png	images/planning_6_36.png	Рисунок 6.64. Создание исключительного события	0
+17925	1935	planning_6_37.png	images/planning_6_37.png	Рисунок 6.65. Исключительное событие в расписании	1
+17926	1935	planning_6_84.png	images/planning_6_84.png	Рисунок 6.66. Предупреждение при превышении количества пациентов	2
+17927	1935	planning_6_07_2.png	images/planning_6_07_2.png	Рисунок 6.67. Предупреждение при превышении количества пациентов	3
+17928	1935	288.png	images/288.png		4
+17929	1935	planning_6_21.jpg	images/planning_6_21.jpg	Рисунок 6.68. Исключительные события	5
+17957	1947	017.png	images/017.png		0
+17958	1947	planning_6_44.png	images/planning_6_44.png	Рисунок 6.27. Запись на сложный вид приема	1
+18419	2098	288.png	images/288.png		0
+18489	2125	043.png	images/043.png		0
+18490	2125	283.png	images/283.png		1
+18491	2125	762.png	images/762.png		2
+18492	2125	mediastat_11.png	images/mediastat_11.png	Рисунок 2.16. Ручная связь таблиц	3
