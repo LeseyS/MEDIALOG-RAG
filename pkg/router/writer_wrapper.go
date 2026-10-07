@@ -28,6 +28,10 @@ func (w *Writer) Write(data []byte) (int, error) {
 }
 
 func (w *Writer) Code() int {
+	if !w.wroteCode {
+		return http.StatusOK
+	}
+
 	return w.code
 }
 

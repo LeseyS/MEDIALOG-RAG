@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strings"
 )
 
 const (
@@ -89,9 +88,9 @@ func errorDetail(body io.Reader) string {
 		Detail string `json:"detail"`
 	}
 
-	if err := json.Unmarshal(raw, &payload); err == nil && payload.Detail != "" {
-		return payload.Detail
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		return ""
 	}
 
-	return strings.TrimSpace(string(raw))
+	return payload.Detail
 }

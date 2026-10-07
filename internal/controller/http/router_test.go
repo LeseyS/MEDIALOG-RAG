@@ -22,7 +22,7 @@ func registeredRoutes(t *testing.T) []string {
 	t.Helper()
 
 	mux := router.New()
-	controller.Router(mux, nil, config.Config{})
+	controller.Router(mux, nil, config.Config{}, nil)
 
 	var routes []string
 

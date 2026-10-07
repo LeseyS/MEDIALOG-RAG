@@ -12,13 +12,15 @@ import (
 	v1 "github.com/LeseyS/MEDIALOG-RAG/internal/controller/http/v1"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/logger"
+	"github.com/LeseyS/MEDIALOG-RAG/pkg/metrics"
 )
 
-func Router(r *chi.Mux, uc *usecase.UseCase, cfg config.Config) {
+func Router(r *chi.Mux, uc *usecase.UseCase, cfg config.Config, m *metrics.HTTPServer) {
 	handlers := v1.New(uc, cfg)
 
 	r.Route("/api", func(r chi.Router) {
 		r.Use(logger.Middleware)
+		r.Use(metrics.NewMiddleware(m))
 
 		if len(cfg.CORS.AllowedOrigins) > 0 {
 			r.Use(crossOrigin(cfg.CORS))

@@ -1,6 +1,8 @@
 package logger
 
 import (
+	"context"
+	"fmt"
 	"io"
 	"os"
 	"time"
@@ -10,11 +12,13 @@ import (
 )
 
 type Config struct {
-	Level         string `default:"error" envconfig:"LOGGER_LEVEL"`
-	PrettyConsole bool   `default:"false" envconfig:"LOGGER_PRETTY_CONSOLE"`
+	Level         string `default:"info"       envconfig:"LOGGER_LEVEL"`
+	PrettyConsole bool   `default:"false"      envconfig:"LOGGER_PRETTY_CONSOLE"`
+	LokiURL       string `                     envconfig:"LOGGER_LOKI_URL"`
+	LokiLabels    string `default:"app=rag-ai" envconfig:"LOGGER_LOKI_LABELS"`
 }
 
-func Init(c Config) {
+func Init(ctx context.Context, c Config) (func(), error) {
 	zerolog.TimeFieldFormat = time.RFC3339
 	zerolog.SetGlobalLevel(zerolog.InfoLevel)
 
@@ -22,12 +26,27 @@ func Init(c Config) {
 		zerolog.SetGlobalLevel(level)
 	}
 
-	var writer io.Writer = os.Stderr
+	var console io.Writer = os.Stderr
 	if c.PrettyConsole {
-		writer = zerolog.ConsoleWriter{Out: os.Stderr, TimeFormat: "15:04:05"}
+		console = zerolog.ConsoleWriter{Out: os.Stderr, TimeFormat: "15:04:05"}
 	}
 
-	log.Logger = zerolog.New(writer).With().Timestamp().Logger()
+	writers := []io.Writer{console}
+	stop := func() {}
 
-	log.Info().Msg("logger initialized")
+	if c.LokiURL != "" {
+		loki, err := NewLokiWriter(ctx, c.LokiURL, c.LokiLabels)
+		if err != nil {
+			return nil, fmt.Errorf("loki writer: %w", err)
+		}
+
+		writers = append(writers, loki)
+		stop = loki.Close
+	}
+
+	log.Logger = zerolog.New(zerolog.MultiLevelWriter(writers...)).With().Timestamp().Logger()
+
+	log.Info().Bool("loki", c.LokiURL != "").Msg("logger initialized")
+
+	return stop, nil
 }
