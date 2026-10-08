@@ -299,7 +299,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "sum(rate(http_server_requests_total{status=\"$status\", method=\"$method\"}[1m])) by (status, method)",
+          "expr": "sum(rate(http_server_requests_total{status=~\"$status\", method=~\"$method\"}[1m])) by (status, method)",
           "legendFormat": "{{method}} {{status}}",
           "range": true,
           "refId": "A"
@@ -530,7 +530,7 @@
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.50, sum(rate(http_server_request_duration_seconds_bucket{method=\"$method\"}[1m])) by (le, method))",
+          "expr": "histogram_quantile(0.50, sum(rate(http_server_request_duration_seconds_bucket{method=~\"$method\"}[1m])) by (le, method))",
           "hide": false,
           "legendFormat": "p50",
           "range": true,
@@ -539,7 +539,7 @@
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket{method=\"$method\"}[1m])) by (le, method))",
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket{method=~\"$method\"}[1m])) by (le, method))",
           "hide": false,
           "legendFormat": "p95",
           "range": true,
@@ -548,7 +548,7 @@
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{method=\"$method\"}[1m])) by (le, method))",
+          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{method=~\"$method\"}[1m])) by (le, method))",
           "hide": false,
           "legendFormat": "p99",
           "range": true,
@@ -557,13 +557,16 @@
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.999, sum(rate(http_server_request_duration_seconds_bucket{method=\"$method\"}[1m])) by (le, method))",
+          "expr": "histogram_quantile(0.999, sum(rate(http_server_request_duration_seconds_bucket{method=~\"$method\"}[1m])) by (le, method))",
           "hide": false,
           "legendFormat": "p99.9",
           "range": true,
           "refId": "D"
         }
       ],
+      "maxPerRow": 2,
+      "repeat": "method",
+      "repeatDirection": "h",
       "title": "Latency Percentiles ($method)",
       "type": "timeseries"
     },
@@ -634,8 +637,11 @@
   "templating": {
     "list": [
       {
-        "current": { "text": "200", "value": "200" },
+        "allValue": ".*",
+        "current": { "text": ["All"], "value": ["$__all"] },
         "definition": "label_values(http_server_requests_total, status)",
+        "includeAll": true,
+        "multi": true,
         "name": "status",
         "options": [],
         "query": {
@@ -643,13 +649,17 @@
           "query": "label_values(http_server_requests_total, status)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
-        "refresh": 1,
+        "refresh": 2,
+        "sort": 1,
         "regex": "",
         "type": "query"
       },
       {
-        "current": { "text": "GET /get", "value": "GET /get" },
+        "allValue": ".*",
+        "current": { "text": ["All"], "value": ["$__all"] },
         "definition": "label_values(http_server_requests_total, method)",
+        "includeAll": true,
+        "multi": true,
         "name": "method",
         "options": [],
         "query": {
@@ -657,7 +667,8 @@
           "query": "label_values(http_server_requests_total, method)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
-        "refresh": 1,
+        "refresh": 2,
+        "sort": 1,
         "regex": "",
         "type": "query"
       }
