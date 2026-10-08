@@ -198,7 +198,7 @@
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "editorMode": "code",
-          "expr": "go_info{job=\"$job\"}",
+          "expr": "go_sched_gomaxprocs_threads{job=\"$job\"}",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "GOMAXPROCS",
