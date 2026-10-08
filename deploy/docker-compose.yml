@@ -175,6 +175,9 @@ services:
       - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/http-red.json
       - GRAFANA_TELEGRAM_BOT_TOKEN=${GRAFANA_TELEGRAM_BOT_TOKEN:?set a telegram bot token for alerts}
       - GRAFANA_TELEGRAM_CHAT_ID=${GRAFANA_TELEGRAM_CHAT_ID:?set a telegram chat id for alerts}
+      - HTTPS_PROXY=${GRAFANA_HTTPS_PROXY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
     volumes:
