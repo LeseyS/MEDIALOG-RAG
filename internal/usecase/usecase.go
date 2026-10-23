@@ -24,6 +24,10 @@ type Postgres interface {
 	HistoryEntry(ctx context.Context, queryID, userID int) (domain.HistoryEntry, error)
 	Ping(ctx context.Context) error
 	SearchSections(ctx context.Context, params domain.SearchParams) ([]domain.ScoredKey, error)
+	PlanfixChunkHashes(ctx context.Context, taskIDs []int, model string) (map[int]string, error)
+	SavePlanfixTask(ctx context.Context, task domain.PlanfixTask) error
+	SavePlanfixChunk(ctx context.Context, chunk domain.PlanfixChunk) error
+	InTransaction(ctx context.Context, fn func(ctx context.Context) error) error
 }
 
 type Embedder interface {

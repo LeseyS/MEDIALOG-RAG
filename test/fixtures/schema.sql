@@ -19,6 +19,13 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
+-- Name: planfix; Type: SCHEMA; Schema: -; Owner: -
+--
+
+CREATE SCHEMA planfix;
+
+
+--
 -- Name: vector; Type: EXTENSION; Schema: -; Owner: -
 --
 
@@ -35,6 +42,65 @@ COMMENT ON EXTENSION vector IS 'vector data type and ivfflat and hnsw access met
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
+
+--
+-- Name: task_chunks; Type: TABLE; Schema: planfix; Owner: -
+--
+
+CREATE TABLE planfix.task_chunks (
+    id bigint NOT NULL,
+    task_id bigint NOT NULL,
+    ordinal integer NOT NULL,
+    text text NOT NULL,
+    embedding public.vector(1024),
+    tsv tsvector GENERATED ALWAYS AS (to_tsvector('russian'::regconfig, text)) STORED,
+    text_hash text NOT NULL,
+    model text NOT NULL
+);
+
+
+--
+-- Name: task_chunks_id_seq; Type: SEQUENCE; Schema: planfix; Owner: -
+--
+
+CREATE SEQUENCE planfix.task_chunks_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: task_chunks_id_seq; Type: SEQUENCE OWNED BY; Schema: planfix; Owner: -
+--
+
+ALTER SEQUENCE planfix.task_chunks_id_seq OWNED BY planfix.task_chunks.id;
+
+
+--
+-- Name: tasks; Type: TABLE; Schema: planfix; Owner: -
+--
+
+CREATE TABLE planfix.tasks (
+    task_id bigint NOT NULL,
+    project_id bigint NOT NULL,
+    url text NOT NULL,
+    title text NOT NULL,
+    original_title text NOT NULL,
+    summary text NOT NULL,
+    keywords text[] DEFAULT '{}'::text[] NOT NULL,
+    status text NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    last_activity_at timestamp with time zone,
+    comments_count integer DEFAULT 0 NOT NULL,
+    linked_tasks bigint[] DEFAULT '{}'::bigint[] NOT NULL,
+    summary_model text NOT NULL,
+    source_hash text NOT NULL,
+    processed_at timestamp with time zone NOT NULL,
+    loaded_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
 
 --
 -- Name: chunks; Type: TABLE; Schema: public; Owner: -
@@ -251,6 +317,13 @@ ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
+-- Name: task_chunks id; Type: DEFAULT; Schema: planfix; Owner: -
+--
+
+ALTER TABLE ONLY planfix.task_chunks ALTER COLUMN id SET DEFAULT nextval('planfix.task_chunks_id_seq'::regclass);
+
+
+--
 -- Name: chunks id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -283,6 +356,30 @@ ALTER TABLE ONLY public.sections ALTER COLUMN id SET DEFAULT nextval('public.sec
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
+-- Name: task_chunks task_chunks_pkey; Type: CONSTRAINT; Schema: planfix; Owner: -
+--
+
+ALTER TABLE ONLY planfix.task_chunks
+    ADD CONSTRAINT task_chunks_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: task_chunks task_chunks_task_id_ordinal_key; Type: CONSTRAINT; Schema: planfix; Owner: -
+--
+
+ALTER TABLE ONLY planfix.task_chunks
+    ADD CONSTRAINT task_chunks_task_id_ordinal_key UNIQUE (task_id, ordinal);
+
+
+--
+-- Name: tasks tasks_pkey; Type: CONSTRAINT; Schema: planfix; Owner: -
+--
+
+ALTER TABLE ONLY planfix.tasks
+    ADD CONSTRAINT tasks_pkey PRIMARY KEY (task_id);
 
 
 --
@@ -382,6 +479,27 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: task_chunks_model_text_hash_idx; Type: INDEX; Schema: planfix; Owner: -
+--
+
+CREATE INDEX task_chunks_model_text_hash_idx ON planfix.task_chunks USING btree (model, text_hash);
+
+
+--
+-- Name: task_chunks_tsv_gin_idx; Type: INDEX; Schema: planfix; Owner: -
+--
+
+CREATE INDEX task_chunks_tsv_gin_idx ON planfix.task_chunks USING gin (tsv);
+
+
+--
+-- Name: tasks_project_id_idx; Type: INDEX; Schema: planfix; Owner: -
+--
+
+CREATE INDEX tasks_project_id_idx ON planfix.tasks USING btree (project_id);
+
+
+--
 -- Name: chunks_embedding_hnsw_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -473,6 +591,14 @@ CREATE INDEX sessions_user_id_idx ON public.sessions USING btree (user_id);
 
 
 --
+-- Name: task_chunks task_chunks_task_id_fkey; Type: FK CONSTRAINT; Schema: planfix; Owner: -
+--
+
+ALTER TABLE ONLY planfix.task_chunks
+    ADD CONSTRAINT task_chunks_task_id_fkey FOREIGN KEY (task_id) REFERENCES planfix.tasks(task_id) ON DELETE CASCADE;
+
+
+--
 -- Name: chunks chunks_section_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -521,11 +647,42 @@ ALTER TABLE ONLY public.sessions
 
 
 --
+-- Name: SCHEMA planfix; Type: ACL; Schema: -; Owner: -
+--
+
+GRANT USAGE ON SCHEMA planfix TO medialog_prep;
+GRANT USAGE ON SCHEMA planfix TO medialog_rt;
+
+
+--
 -- Name: SCHEMA public; Type: ACL; Schema: -; Owner: -
 --
 
 GRANT USAGE ON SCHEMA public TO medialog_prep;
 GRANT USAGE ON SCHEMA public TO medialog_rt;
+
+
+--
+-- Name: TABLE task_chunks; Type: ACL; Schema: planfix; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE planfix.task_chunks TO medialog_prep;
+GRANT SELECT ON TABLE planfix.task_chunks TO medialog_rt;
+
+
+--
+-- Name: SEQUENCE task_chunks_id_seq; Type: ACL; Schema: planfix; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE planfix.task_chunks_id_seq TO medialog_prep;
+
+
+--
+-- Name: TABLE tasks; Type: ACL; Schema: planfix; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE planfix.tasks TO medialog_prep;
+GRANT SELECT ON TABLE planfix.tasks TO medialog_rt;
 
 
 --
@@ -633,6 +790,21 @@ GRANT SELECT,INSERT ON TABLE public.users TO medialog_rt;
 
 GRANT SELECT,USAGE ON SEQUENCE public.users_id_seq TO medialog_prep;
 GRANT SELECT,USAGE ON SEQUENCE public.users_id_seq TO medialog_rt;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: planfix; Owner: -
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA planfix GRANT SELECT,USAGE ON SEQUENCES TO medialog_prep;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR TABLES; Type: DEFAULT ACL; Schema: planfix; Owner: -
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA planfix GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO medialog_prep;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA planfix GRANT SELECT ON TABLES TO medialog_rt;
 
 
 --

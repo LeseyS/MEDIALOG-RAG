@@ -14,4 +14,7 @@ var (
 	ErrEmailDomainNotAllowed = errors.New("email domain not allowed")
 	ErrPasswordTooShort      = errors.New("password too short")
 	ErrTooManyAttempts       = errors.New("too many attempts")
+	ErrInvalidPlanfixTask    = errors.New("invalid planfix task")
+	ErrDuplicatePlanfixTask  = errors.New("planfix task appears twice")
+	ErrInvalidLoadSettings   = errors.New("invalid load settings")
 )

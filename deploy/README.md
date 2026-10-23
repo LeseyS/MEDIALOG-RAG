@@ -214,6 +214,27 @@ gunzip -c /tmp/medialog-data.sql.gz | docker compose exec -T postgres \
 Заливка рассчитана на пустые таблицы. Повторная переиндексация — это `TRUNCATE`
 трёх таблиц и новый дамп, а не накат поверх.
 
+### Задачи Планфикса
+
+Живут в своей схеме и переносятся отдельно от справки. На машине разработки,
+после `make planfix-load`:
+
+```bash
+docker compose exec -T postgres pg_dump -U postgres -d medialog \
+  --data-only -n planfix | gzip > planfix-data.sql.gz
+```
+
+На сервере схему создаёт та же миграция `000008_planfix`. Заливка тоже рассчитана
+на пустые таблицы, повторная — после `TRUNCATE planfix.tasks CASCADE`:
+
+```bash
+gunzip -c /tmp/planfix-data.sql.gz | docker compose exec -T postgres \
+  psql -U postgres -d medialog -v ON_ERROR_STOP=1
+```
+
+Векторы в дампе посчитаны локальным сайдкаром, поэтому версия и модель `EMBEDDER`
+при загрузке должны совпадать с прибитыми в `docker-compose.yml` — как и для справки.
+
 ## Как настройки попадают в контейнер
 
 `.env` читает **compose**, а не приложение. В контейнер уезжает только то, что перечислено

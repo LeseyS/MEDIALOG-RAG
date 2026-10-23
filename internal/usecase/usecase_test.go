@@ -34,6 +34,19 @@ type fakePostgres struct {
 	scored       []domain.ScoredKey
 	searchErr    error
 	searchParams []domain.SearchParams
+	planfix      fakePlanfix
+}
+
+type fakePlanfix struct {
+	hashes       map[int]string
+	hashesModel  string
+	hashesErr    error
+	tasks        []domain.PlanfixTask
+	chunks       []domain.PlanfixChunk
+	saveErr      error
+	transactions int
+	inside       bool
+	outsideSaves int
 }
 
 type fakeLLM struct {
@@ -62,6 +75,7 @@ type fakeEmbedder struct {
 	texts     []string
 	info      domain.EmbedderInfo
 	healthErr error
+	batches   []int
 }
 
 func (f *fakeEmbedder) Health(_ context.Context) (domain.EmbedderInfo, error) {
@@ -70,6 +84,7 @@ func (f *fakeEmbedder) Health(_ context.Context) (domain.EmbedderInfo, error) {
 
 func (f *fakeEmbedder) EmbedQueries(_ context.Context, texts []string) ([][]float32, error) {
 	f.texts = append(f.texts, texts...)
+	f.batches = append(f.batches, len(texts))
 
 	if f.err != nil {
 		return nil, f.err
@@ -294,6 +309,41 @@ func (f *fakePostgres) SearchSections(_ context.Context, params domain.SearchPar
 	}
 
 	return f.scored, nil
+}
+
+func (f *fakePostgres) PlanfixChunkHashes(_ context.Context, _ []int, model string) (map[int]string, error) {
+	f.planfix.hashesModel = model
+
+	return f.planfix.hashes, f.planfix.hashesErr
+}
+
+func (f *fakePostgres) SavePlanfixTask(_ context.Context, task domain.PlanfixTask) error {
+	f.planfix.countOutsideSave()
+	f.planfix.tasks = append(f.planfix.tasks, task)
+
+	return f.planfix.saveErr
+}
+
+func (f *fakePostgres) SavePlanfixChunk(_ context.Context, chunk domain.PlanfixChunk) error {
+	f.planfix.countOutsideSave()
+	f.planfix.chunks = append(f.planfix.chunks, chunk)
+
+	return f.planfix.saveErr
+}
+
+func (f *fakePostgres) InTransaction(ctx context.Context, fn func(ctx context.Context) error) error {
+	f.planfix.transactions++
+	f.planfix.inside = true
+
+	defer func() { f.planfix.inside = false }()
+
+	return fn(ctx)
+}
+
+func (f *fakePlanfix) countOutsideSave() {
+	if !f.inside {
+		f.outsideSaves++
+	}
 }
 
 func section(id int, key, title string) domain.Section {
