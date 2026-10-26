@@ -18,6 +18,7 @@ type SearchSettingsIn struct {
 	Rewrite         bool
 	RewriteVariants int
 	RewriteWeight   float64
+	MaxQueryChars   int
 }
 
 type SearchSectionsOut struct {

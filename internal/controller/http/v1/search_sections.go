@@ -1,7 +1,6 @@
 package v1
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"time"
@@ -18,9 +17,7 @@ func (h *Handlers) SearchSections(w http.ResponseWriter, r *http.Request) {
 
 	var request dto.SearchRequest
 
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		render.JSON(w, dto.ErrorResponse{Error: "malformed json"}, http.StatusBadRequest)
-
+	if !decodeJSON(w, r, &request) {
 		return
 	}
 
@@ -39,6 +36,7 @@ func (h *Handlers) SearchSections(w http.ResponseWriter, r *http.Request) {
 		CandidateLimit: h.search.CandidateLimit,
 		TopK:           topK,
 		RRFConstant:    h.search.RRFConstant,
+		MaxQueryChars:  h.search.MaxQueryChars,
 	})
 	if err != nil {
 		renderSearchError(w, r, err)
@@ -100,6 +98,8 @@ func renderSearchError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, domain.ErrEmptyQuery):
 		render.JSON(w, dto.ErrorResponse{Error: domain.ErrEmptyQuery.Error()}, http.StatusBadRequest)
+	case errors.Is(err, domain.ErrQueryTooLong):
+		render.JSON(w, dto.ErrorResponse{Error: domain.ErrQueryTooLong.Error()}, http.StatusBadRequest)
 	case errors.Is(err, domain.ErrInvalidSearchSettings):
 		render.JSON(w, dto.ErrorResponse{Error: domain.ErrInvalidSearchSettings.Error()}, http.StatusBadRequest)
 	default:

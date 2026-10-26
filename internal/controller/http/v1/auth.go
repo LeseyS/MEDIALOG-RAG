@@ -2,11 +2,9 @@ package v1
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
-	"sync"
-	"time"
+	"strconv"
 
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
@@ -17,55 +15,69 @@ const sessionCookie = "session"
 
 type userKey struct{}
 
-type attempts struct {
-	mu     sync.Mutex
-	seen   map[string][]time.Time
-	limit  int
-	window time.Duration
-}
-
-func (h *Handlers) Register(w http.ResponseWriter, r *http.Request) {
-	request, ok := decodeCredentials(w, r)
-	if !ok {
-		return
-	}
-
-	session, err := h.useCase.Register(r.Context(), dto.CredentialsIn(request), h.authSettings())
-	if err != nil {
-		renderAuthError(w, r, err)
-
-		return
-	}
-
-	h.setSessionCookie(w, session)
-
-	render.JSON(w, dto.UserResponse{Email: session.User.Email}, http.StatusOK)
-}
-
 func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
-	request, ok := decodeCredentials(w, r)
-	if !ok {
+	var request dto.CredentialsRequest
+	if !decodeJSON(w, r, &request) {
 		return
 	}
 
-	if !h.attempts.allow(request.Email) {
-		render.JSON(w, dto.ErrorResponse{Error: domain.ErrTooManyAttempts.Error()}, http.StatusTooManyRequests)
+	emailKey := "email:" + domain.NormalizeEmail(request.Email)
+
+	if !h.loginsByIP.take("ip:"+clientIP(r)) || !h.loginsByEmail.take(emailKey) {
+		renderTooManyAttempts(w)
 
 		return
 	}
 
 	session, err := h.useCase.Login(r.Context(), dto.CredentialsIn(request), h.authSettings())
 	if err != nil {
-		h.attempts.fail(request.Email)
 		renderAuthError(w, r, err)
 
 		return
 	}
 
-	h.attempts.reset(request.Email)
+	h.loginsByEmail.forget(emailKey)
 	h.setSessionCookie(w, session)
 
 	render.JSON(w, dto.UserResponse{Email: session.User.Email}, http.StatusOK)
+}
+
+func (h *Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
+	user, ok := UserFrom(r.Context())
+	if !ok {
+		render.JSON(w, dto.ErrorResponse{Error: domain.ErrUnauthorized.Error()}, http.StatusUnauthorized)
+
+		return
+	}
+
+	var request dto.PasswordChangeRequest
+	if !decodeJSON(w, r, &request) {
+		return
+	}
+
+	key := "user:" + strconv.Itoa(user.ID)
+
+	if !h.loginsByEmail.take(key) {
+		renderTooManyAttempts(w)
+
+		return
+	}
+
+	session, err := h.useCase.ChangePassword(r.Context(), dto.PasswordChangeIn{
+		Email:   user.Email,
+		Current: request.Current,
+		Next:    request.Next,
+	}, h.authSettings())
+	if err != nil {
+		renderAuthError(w, r, err)
+
+		return
+	}
+
+	h.loginsByEmail.forget(key)
+	h.setSessionCookie(w, session)
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handlers) Logout(w http.ResponseWriter, r *http.Request) {
@@ -124,9 +136,8 @@ func UserFrom(ctx context.Context) (dto.UserOut, bool) {
 
 func (h *Handlers) authSettings() dto.AuthSettingsIn {
 	return dto.AuthSettingsIn{
-		AllowedEmailDomains: h.auth.AllowedEmailDomains,
-		MinPasswordLength:   h.auth.MinPasswordLength,
-		SessionTTL:          h.auth.SessionTTL,
+		MinPasswordLength: h.auth.MinPasswordLength,
+		SessionTTL:        h.auth.SessionTTL,
 	}
 }
 
@@ -154,24 +165,16 @@ func (h *Handlers) clearSessionCookie(w http.ResponseWriter) {
 	})
 }
 
-func decodeCredentials(w http.ResponseWriter, r *http.Request) (dto.CredentialsRequest, bool) {
-	var request dto.CredentialsRequest
-
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		render.JSON(w, dto.ErrorResponse{Error: "malformed json"}, http.StatusBadRequest)
-
-		return dto.CredentialsRequest{}, false
-	}
-
-	return request, true
+func renderTooManyAttempts(w http.ResponseWriter) {
+	render.JSON(w, dto.ErrorResponse{Error: domain.ErrTooManyAttempts.Error()}, http.StatusTooManyRequests)
 }
 
 func renderAuthError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
-	case errors.Is(err, domain.ErrEmailTaken),
-		errors.Is(err, domain.ErrEmailDomainNotAllowed),
-		errors.Is(err, domain.ErrPasswordTooShort):
-		render.JSON(w, dto.ErrorResponse{Error: unwrapSentinel(err)}, http.StatusBadRequest)
+	case errors.Is(err, domain.ErrPasswordTooShort):
+		render.JSON(w, dto.ErrorResponse{Error: domain.ErrPasswordTooShort.Error()}, http.StatusBadRequest)
+	case errors.Is(err, domain.ErrPasswordTooLong):
+		render.JSON(w, dto.ErrorResponse{Error: domain.ErrPasswordTooLong.Error()}, http.StatusBadRequest)
 	case errors.Is(err, domain.ErrInvalidCredentials):
 		render.JSON(w, dto.ErrorResponse{Error: domain.ErrInvalidCredentials.Error()}, http.StatusUnauthorized)
 	default:
@@ -179,53 +182,4 @@ func renderAuthError(w http.ResponseWriter, r *http.Request, err error) {
 
 		render.JSON(w, dto.ErrorResponse{Error: "auth failed"}, http.StatusInternalServerError)
 	}
-}
-
-func unwrapSentinel(err error) string {
-	for _, sentinel := range []error{domain.ErrEmailTaken, domain.ErrEmailDomainNotAllowed, domain.ErrPasswordTooShort} {
-		if errors.Is(err, sentinel) {
-			return sentinel.Error()
-		}
-	}
-
-	return err.Error()
-}
-
-func newAttempts(limit int, window time.Duration) *attempts {
-	return &attempts{seen: make(map[string][]time.Time), limit: limit, window: window}
-}
-
-func (a *attempts) allow(key string) bool {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	return len(a.recent(key)) < a.limit
-}
-
-func (a *attempts) fail(key string) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	a.seen[key] = append(a.recent(key), time.Now())
-}
-
-func (a *attempts) reset(key string) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	delete(a.seen, key)
-}
-
-func (a *attempts) recent(key string) []time.Time {
-	kept := a.seen[key][:0]
-
-	for _, at := range a.seen[key] {
-		if time.Since(at) < a.window {
-			kept = append(kept, at)
-		}
-	}
-
-	a.seen[key] = kept
-
-	return kept
 }

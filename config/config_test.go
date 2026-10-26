@@ -15,12 +15,13 @@ func validConfig() config.Config {
 			WriteTimeout: 90 * time.Second,
 		},
 		Embedder: config.Embedder{Dim: 1024},
-		Search:   config.Search{CandidateLimit: 50, TopK: 5, RRFConstant: 60, TasksTopK: 10, TasksMinScore: 0.45},
+		Search:   config.Search{CandidateLimit: 50, TopK: 5, RRFConstant: 60, TasksTopK: 10, TasksMinScore: 0.45, MaxQueryChars: 2000},
 		LLM:      config.LLM{Enabled: false},
 		Auth: config.Auth{
-			MinPasswordLength: 10,
-			SessionTTL:        168 * time.Hour,
-			MaxLoginAttempts:  5,
+			MinPasswordLength:     10,
+			SessionTTL:            168 * time.Hour,
+			MaxLoginAttempts:      5,
+			MaxLoginAttemptsPerIP: 30,
 		},
 	}
 }
@@ -54,6 +55,16 @@ func TestValidate(t *testing.T) {
 		{
 			name:    "top k is not positive",
 			mutate:  func(c *config.Config) { c.Search.TopK = 0 },
+			wantErr: true,
+		},
+		{
+			name:    "query length limit is not positive",
+			mutate:  func(c *config.Config) { c.Search.MaxQueryChars = 0 },
+			wantErr: true,
+		},
+		{
+			name:    "ip login limit is not positive",
+			mutate:  func(c *config.Config) { c.Auth.MaxLoginAttemptsPerIP = 0 },
 			wantErr: true,
 		},
 		{

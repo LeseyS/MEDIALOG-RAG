@@ -97,3 +97,70 @@ func (p *Postgres) DeleteExpiredSessions(ctx context.Context) error {
 
 	return nil
 }
+
+func (p *Postgres) DeleteUserSessions(ctx context.Context, userID int) error {
+	if _, err := transaction.TryExtractTX(ctx).Exec(ctx, `delete from sessions where user_id = $1`, userID); err != nil {
+		return fmt.Errorf("delete user sessions: %w", err)
+	}
+
+	return nil
+}
+
+func (p *Postgres) SetUserPassword(ctx context.Context, email, passwordHash string) (int, error) {
+	sql := `update users set password_hash = $2 where email = $1 returning id`
+
+	return p.updateUser(ctx, "set user password", sql, email, passwordHash)
+}
+
+func (p *Postgres) SetUserDisabled(ctx context.Context, email string, disabled bool) (int, error) {
+	sql := `update users
+		set disabled_at = case when $2 then coalesce(disabled_at, now()) end
+		where email = $1
+		returning id`
+
+	return p.updateUser(ctx, "set user disabled", sql, email, disabled)
+}
+
+func (p *Postgres) Users(ctx context.Context) ([]domain.User, error) {
+	sql := `select id, email, disabled_at is not null, created_at from users order by id`
+
+	rows, err := transaction.TryExtractTX(ctx).Query(ctx, sql)
+	if err != nil {
+		return nil, fmt.Errorf("query users: %w", err)
+	}
+
+	defer rows.Close()
+
+	var users []domain.User
+
+	for rows.Next() {
+		var user domain.User
+
+		if err := rows.Scan(&user.ID, &user.Email, &user.Disabled, &user.CreatedAt); err != nil {
+			return nil, fmt.Errorf("scan user: %w", err)
+		}
+
+		users = append(users, user)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate users: %w", err)
+	}
+
+	return users, nil
+}
+
+func (p *Postgres) updateUser(ctx context.Context, action, sql string, email string, value any) (int, error) {
+	var id int
+
+	err := transaction.TryExtractTX(ctx).QueryRow(ctx, sql, email, value).Scan(&id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, fmt.Errorf("user %q: %w", email, domain.ErrNotFound)
+		}
+
+		return 0, fmt.Errorf("%s: %w", action, err)
+	}
+
+	return id, nil
+}

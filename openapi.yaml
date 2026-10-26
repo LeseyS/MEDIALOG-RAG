@@ -5,8 +5,13 @@ info:
   description: |
     Поиск по документации МИС Медиалог и ответы на её основе.
 
-    Все ручки, кроме `/auth/register`, `/auth/login`, `/auth/logout` и `/health`,
-    требуют сессию: кука `session`, HttpOnly. Без неё — 401 и `{"error": "unauthorized"}`.
+    Все ручки, кроме `/auth/login`, `/auth/logout` и `/health`, требуют сессию:
+    кука `session`, HttpOnly. Без неё — 401 и `{"error": "unauthorized"}`.
+    Регистрации нет: учётные записи заводит администратор командой на сервере.
+
+    Запросы с телом принимаются только как `application/json` — иначе 415.
+    Тело не больше 64 КБ — иначе 413. Запрос с чужого сайта (`Sec-Fetch-Site: cross-site`)
+    отвергается с 403: так форма на постороннем сайте не войдёт от имени сотрудника.
 
     Две группы ручек. `/search` отдаёт найденные разделы справки — работает всегда,
     пока жива база. `/answer` дополнительно прогоняет их через LLM; если модель выключена
@@ -23,55 +28,6 @@ servers:
     description: локальный запуск, make run
 
 paths:
-  /api/v1/auth/register:
-    post:
-      tags: [учётные записи]
-      summary: Зарегистрироваться
-      description: |
-        Создаёт учётную запись и сразу открывает сессию. Домен почты может быть ограничен
-        настройкой сервиса: регистрация с посторонних адресов отклоняется.
-      operationId: register
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CredentialsRequest'
-      responses:
-        "200":
-          description: Учётная запись создана, кука сессии выставлена
-          headers:
-            Set-Cookie:
-              schema:
-                type: string
-              example: session=…; Path=/; HttpOnly; SameSite=Lax
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserResponse'
-        "400":
-          description: Почта занята, домен не разрешён или пароль короткий
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                taken:
-                  value: {error: "email already registered"}
-                domain:
-                  value: {error: "email domain not allowed"}
-                short:
-                  value: {error: "password too short"}
-        "401":
-          description: Почта не похожа на адрес
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid:
-                  value: {error: "invalid credentials"}
-
   /api/v1/auth/login:
     post:
       tags: [учётные записи]
@@ -81,8 +37,12 @@ paths:
         `invalid credentials`, иначе форма входа становится способом проверять,
         кто зарегистрирован.
 
-        После нескольких неудачных попыток подряд вход по этой почте временно
-        блокируется, ответ 429.
+        Ответ не различает их и по времени: для несуществующей почты пароль всё равно
+        сравнивается с фиктивным хешем той же стоимости.
+
+        Попытки считаются по почте, приведённой к нижнему регистру, и по IP клиента —
+        лимиты `AUTH_MAX_LOGIN_ATTEMPTS` и `AUTH_MAX_LOGIN_ATTEMPTS_PER_IP` за
+        `AUTH_LOGIN_WINDOW`. Сверх лимита — 429.
       operationId: login
       requestBody:
         required: true
@@ -158,76 +118,50 @@ paths:
                 unauthorized:
                   value: {error: "unauthorized"}
 
-  /api/v1/history:
-    get:
-      tags: [история]
-      summary: Прошлые вопросы пользователя
+  /api/v1/auth/password:
+    post:
+      tags: [учётные записи]
+      summary: Сменить пароль
       description: |
-        Только вопросы, заданные через `/answer`, в порядке от новых к старым.
-        Поле `answer` приходит, только если сервис настроен хранить тексты ответов.
-      operationId: history
-      parameters:
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-            default: 50
+        Нужен текущий пароль. После смены все сессии пользователя закрываются,
+        а в ответе ставится кука новой сессии — текущая вкладка остаётся в системе.
+        Неверный текущий пароль считается неудачной попыткой входа, сверх лимита — 429.
+      operationId: changePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
       responses:
-        "200":
-          description: Список вопросов
-          content:
-            application/json:
+        "204":
+          description: Пароль сменён
+          headers:
+            Set-Cookie:
               schema:
-                $ref: '#/components/schemas/HistoryResponse'
+                type: string
         "400":
-          description: Некорректный limit
+          description: Новый пароль короче минимума или длиннее 72 байт
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                short:
+                  value: {error: "password too short"}
+                long:
+                  value: {error: "password too long"}
         "401":
-          description: Нет сессии
+          description: Неверный текущий пароль или нет сессии
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
-  /api/v1/history/{id}:
-    get:
-      tags: [история]
-      summary: Один вопрос из истории
-      operationId: historyEntry
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-      responses:
-        "200":
-          description: Вопрос
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HistoryItemResponse'
-        "400":
-          description: Некорректный идентификатор
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        "401":
-          description: Нет сессии
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        "404":
-          description: Такого вопроса у этого пользователя нет
+              examples:
+                invalid:
+                  value: {error: "invalid credentials"}
+        "429":
+          description: Слишком много попыток
           content:
             application/json:
               schema:
@@ -268,6 +202,8 @@ paths:
                   value: {error: "malformed json"}
                 topK:
                   value: {error: "top_k is above the candidate limit"}
+                long:
+                  value: {error: "query too long"}
         "500":
           description: База недоступна
           content:
@@ -319,6 +255,8 @@ paths:
                   value: {error: "malformed json"}
                 topK:
                   value: {error: "top_k is above the candidate limit"}
+                long:
+                  value: {error: "query too long"}
         "401":
           description: Нет сессии
           content:
@@ -362,11 +300,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/AnswerResponse'
         "400":
-          description: Пустой вопрос, битый JSON или top_k больше лимита кандидатов
+          description: |
+            Пустой или слишком длинный вопрос, битый JSON, или `top_k` больше
+            `LLM_MAX_SECTIONS`: каждый раздел уходит в промпт, и без этого потолка
+            один вопрос стоил бы в разы дороже.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                topK:
+                  value: {error: "top_k is above the llm section limit"}
+                long:
+                  value: {error: "query too long"}
         "500":
           description: База недоступна
           content:
@@ -379,7 +325,9 @@ paths:
       tags: [поиск]
       summary: Оценить ответ
       description: |
-        Оценка привязывается к вопросу по `query_id` из ответа `/search` или `/answer`.
+        Оценка привязывается к вопросу по `query_id` из ответа `/search`, `/answer`
+        или `/tasks/search`, и только к своему вопросу: на чужой `query_id` ответ 404,
+        как на несуществующий, чтобы перебором нельзя было узнать, какие вопросы есть.
         Повторная отправка перезаписывает оценку, `helpful: null` снимает её —
         строка оценки удаляется, третьего состояния в базе нет.
 
@@ -869,6 +817,16 @@ components:
           description: Необязательное пояснение, что именно не так.
           example: описан старый интерфейс, в новой версии кнопка в другом месте
 
+    PasswordChangeRequest:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password:
+          type: string
+        new_password:
+          type: string
+          description: Не короче `AUTH_MIN_PASSWORD_LENGTH` символов и не длиннее 72 байт.
+
     CredentialsRequest:
       type: object
       required: [email, password]
@@ -889,36 +847,6 @@ components:
         email:
           type: string
           example: ivanov@clinic.ru
-
-    HistoryResponse:
-      type: object
-      required: [items]
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/HistoryItemResponse'
-
-    HistoryItemResponse:
-      type: object
-      required: [query_id, query, created_at, degraded]
-      properties:
-        query_id:
-          type: integer
-          example: 42
-        query:
-          type: string
-          example: как настроить сетку расписания
-        created_at:
-          type: string
-          format: date-time
-        answer:
-          type: string
-          description: Приходит, только если сервис хранит тексты ответов.
-        degraded:
-          type: boolean
-        reason:
-          type: string
 
     ErrorResponse:
       type: object

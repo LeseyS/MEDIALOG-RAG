@@ -25,16 +25,17 @@ type fakePostgres struct {
 	feedbackErr  error
 	users        map[string]domain.User
 	sessions     map[string]domain.Session
-	history      map[int][]domain.HistoryEntry
 	userErr      error
 	sessionErr   error
-	historyErr   error
 	chunks       map[int][]domain.Chunk
 	chunksErr    error
 	scored       []domain.ScoredKey
 	searchErr    error
 	searchParams []domain.SearchParams
 	planfix      fakePlanfix
+	owners       map[int]int
+	ownersErr    error
+	closed       []int
 }
 
 type fakePlanfix struct {
@@ -230,38 +231,6 @@ func (f *fakePostgres) DeleteSession(_ context.Context, tokenHash string) error 
 	return f.sessionErr
 }
 
-func (f *fakePostgres) HistoryByUser(_ context.Context, userID, limit int) ([]domain.HistoryEntry, error) {
-	if f.historyErr != nil {
-		return nil, f.historyErr
-	}
-
-	var out []domain.HistoryEntry
-
-	for _, entry := range f.history[userID] {
-		if len(out) == limit {
-			break
-		}
-
-		out = append(out, entry)
-	}
-
-	return out, nil
-}
-
-func (f *fakePostgres) HistoryEntry(_ context.Context, queryID, userID int) (domain.HistoryEntry, error) {
-	if f.historyErr != nil {
-		return domain.HistoryEntry{}, f.historyErr
-	}
-
-	for _, entry := range f.history[userID] {
-		if entry.QueryID == queryID {
-			return entry, nil
-		}
-	}
-
-	return domain.HistoryEntry{}, domain.ErrNotFound
-}
-
 func (f *fakePostgres) SaveQuery(_ context.Context, entry domain.QueryLog) (int, error) {
 	f.saved = append(f.saved, entry)
 
@@ -278,10 +247,69 @@ func (f *fakePostgres) SaveFeedback(_ context.Context, feedback domain.Feedback)
 	return f.feedbackErr
 }
 
-func (f *fakePostgres) DeleteFeedback(_ context.Context, queryID int) error {
+func (f *fakePostgres) DeleteFeedback(_ context.Context, queryID, _ int) error {
 	f.deleted = append(f.deleted, queryID)
 
 	return f.feedbackErr
+}
+
+func (f *fakePostgres) QueryOwned(_ context.Context, queryID, userID int) (bool, error) {
+	if f.ownersErr != nil {
+		return false, f.ownersErr
+	}
+
+	owner, ok := f.owners[queryID]
+
+	return ok && owner == userID, nil
+}
+
+func (f *fakePostgres) DeleteUserSessions(_ context.Context, userID int) error {
+	f.closed = append(f.closed, userID)
+
+	for hash, session := range f.sessions {
+		if session.UserID == userID {
+			delete(f.sessions, hash)
+		}
+	}
+
+	return f.sessionErr
+}
+
+func (f *fakePostgres) SetUserPassword(_ context.Context, email, passwordHash string) (int, error) {
+	user, ok := f.users[email]
+	if !ok {
+		return 0, domain.ErrNotFound
+	}
+
+	user.PasswordHash = passwordHash
+	f.users[email] = user
+
+	return user.ID, nil
+}
+
+func (f *fakePostgres) SetUserDisabled(_ context.Context, email string, disabled bool) (int, error) {
+	user, ok := f.users[email]
+	if !ok {
+		return 0, domain.ErrNotFound
+	}
+
+	user.Disabled = disabled
+	f.users[email] = user
+
+	return user.ID, nil
+}
+
+func (f *fakePostgres) Users(_ context.Context) ([]domain.User, error) {
+	if f.userErr != nil {
+		return nil, f.userErr
+	}
+
+	out := make([]domain.User, 0, len(f.users))
+	for _, user := range f.users {
+		out = append(out, user)
+	}
+
+	return out, nil
 }
 
 func (f *fakePostgres) Ping(_ context.Context) error {
@@ -383,7 +411,12 @@ func image(id int, key string, ordinal int) domain.Image {
 }
 
 type fakePasswords struct {
-	err error
+	err    error
+	absent int
+}
+
+func (f *fakePasswords) CompareAbsent(string) {
+	f.absent++
 }
 
 func (f *fakePasswords) Hash(plain string) (string, error) {
@@ -409,8 +442,8 @@ func (f *fakePasswords) Compare(hash, plain string) error {
 func newFake() *fakePostgres {
 	return &fakePostgres{
 		users:    map[string]domain.User{},
+		owners:   map[int]int{42: 7},
 		sessions: map[string]domain.Session{},
-		history:  map[int][]domain.HistoryEntry{},
 		sections: map[string]domain.Section{
 			"passwords": section(7, "passwords", "Настройка паролей"),
 			"actionlog": section(2, "actionlog", "Протоколирование действий"),

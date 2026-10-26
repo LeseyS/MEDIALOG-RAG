@@ -32,13 +32,13 @@ type CORS struct {
 }
 
 type Auth struct {
-	AllowedEmailDomains []string      `envconfig:"AUTH_ALLOWED_EMAIL_DOMAINS"`
-	MinPasswordLength   int           `default:"10"    envconfig:"AUTH_MIN_PASSWORD_LENGTH"`
-	SessionTTL          time.Duration `default:"168h"  envconfig:"AUTH_SESSION_TTL"`
-	CookieSecure        bool          `default:"false" envconfig:"AUTH_COOKIE_SECURE"`
-	MaxLoginAttempts    int           `default:"5"     envconfig:"AUTH_MAX_LOGIN_ATTEMPTS"`
-	LoginWindow         time.Duration `default:"15m"   envconfig:"AUTH_LOGIN_WINDOW"`
-	BcryptCost          int           `default:"12"    envconfig:"AUTH_BCRYPT_COST"`
+	MinPasswordLength     int           `default:"10"    envconfig:"AUTH_MIN_PASSWORD_LENGTH"`
+	SessionTTL            time.Duration `default:"168h"  envconfig:"AUTH_SESSION_TTL"`
+	CookieSecure          bool          `default:"false" envconfig:"AUTH_COOKIE_SECURE"`
+	MaxLoginAttempts      int           `default:"5"     envconfig:"AUTH_MAX_LOGIN_ATTEMPTS"`
+	MaxLoginAttemptsPerIP int           `default:"30"    envconfig:"AUTH_MAX_LOGIN_ATTEMPTS_PER_IP"`
+	LoginWindow           time.Duration `default:"15m"   envconfig:"AUTH_LOGIN_WINDOW"`
+	BcryptCost            int           `default:"12"    envconfig:"AUTH_BCRYPT_COST"`
 }
 
 type Embedder struct {
@@ -57,6 +57,7 @@ type Search struct {
 	RewriteVariants int     `default:"3"     envconfig:"SEARCH_REWRITE_VARIANTS"`
 	RewriteWeight   float64 `default:"0.5"   envconfig:"SEARCH_REWRITE_WEIGHT"`
 	TasksTopK       int     `default:"10"    envconfig:"SEARCH_TASKS_TOP_K"`
+	MaxQueryChars   int     `default:"2000"  envconfig:"SEARCH_MAX_QUERY_CHARS"`
 	TasksMinScore   float64 `default:"0.45"  envconfig:"SEARCH_TASKS_MIN_SCORE"`
 }
 
@@ -112,7 +113,7 @@ func (c Config) Validate() error {
 		return errors.New("auth session ttl must be positive")
 	}
 
-	if c.Auth.MaxLoginAttempts <= 0 {
+	if c.Auth.MaxLoginAttempts <= 0 || c.Auth.MaxLoginAttemptsPerIP <= 0 {
 		return errors.New("auth max login attempts must be positive")
 	}
 
@@ -130,6 +131,10 @@ func (c Config) Validate() error {
 
 	if c.Search.TasksTopK <= 0 || c.Search.TasksTopK > c.Search.CandidateLimit {
 		return errors.New("search tasks top k must be positive and not above the candidate limit")
+	}
+
+	if c.Search.MaxQueryChars <= 0 {
+		return errors.New("search max query chars must be positive")
 	}
 
 	if c.Search.TasksMinScore < -1 || c.Search.TasksMinScore > 1 {

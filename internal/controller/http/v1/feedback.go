@@ -1,7 +1,6 @@
 package v1
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -15,9 +14,7 @@ const commentMaxRunes = 2000
 func (h *Handlers) Feedback(w http.ResponseWriter, r *http.Request) {
 	var request dto.FeedbackRequest
 
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		render.JSON(w, dto.ErrorResponse{Error: "malformed json"}, http.StatusBadRequest)
-
+	if !decodeJSON(w, r, &request) {
 		return
 	}
 

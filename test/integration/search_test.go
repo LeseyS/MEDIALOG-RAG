@@ -19,6 +19,7 @@ var searchSettings = dto.SearchSettingsIn{
 	CandidateLimit: candidateLimit,
 	TopK:           topK,
 	RRFConstant:    rrfConstant,
+	MaxQueryChars:  2000,
 }
 
 func (s *Suite) chunkVector(key string) []float32 {

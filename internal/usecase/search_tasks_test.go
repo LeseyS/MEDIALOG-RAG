@@ -3,6 +3,7 @@ package usecase_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
 )
 
-var taskSettings = dto.TaskSearchSettingsIn{TopK: 10, MinScore: 0.45}
+var taskSettings = dto.TaskSearchSettingsIn{TopK: 10, MinScore: 0.45, MaxQueryChars: 2000}
 
 func scoredTask(id int, title string, score float64) domain.ScoredPlanfixTask {
 	return domain.ScoredPlanfixTask{
@@ -72,9 +73,11 @@ func TestSearchTasksRejectsBadInput(t *testing.T) {
 		want     error
 	}{
 		{name: "empty query", query: "   ", settings: taskSettings, want: domain.ErrEmptyQuery},
-		{name: "zero top k", query: "q", settings: dto.TaskSearchSettingsIn{TopK: 0, MinScore: 0.45}, want: domain.ErrInvalidSearchSettings},
-		{name: "min score above one", query: "q", settings: dto.TaskSearchSettingsIn{TopK: 5, MinScore: 1.1}, want: domain.ErrInvalidSearchSettings},
-		{name: "min score below minus one", query: "q", settings: dto.TaskSearchSettingsIn{TopK: 5, MinScore: -1.1}, want: domain.ErrInvalidSearchSettings},
+		{name: "zero top k", query: "q", settings: dto.TaskSearchSettingsIn{TopK: 0, MinScore: 0.45, MaxQueryChars: 2000}, want: domain.ErrInvalidSearchSettings},
+		{name: "min score above one", query: "q", settings: dto.TaskSearchSettingsIn{TopK: 5, MinScore: 1.1, MaxQueryChars: 2000}, want: domain.ErrInvalidSearchSettings},
+		{name: "query above the length limit", query: strings.Repeat("я", 2001), settings: taskSettings, want: domain.ErrQueryTooLong},
+		{name: "missing length limit", query: "q", settings: dto.TaskSearchSettingsIn{TopK: 5, MinScore: 0.45}, want: domain.ErrInvalidSearchSettings},
+		{name: "min score below minus one", query: "q", settings: dto.TaskSearchSettingsIn{TopK: 5, MinScore: -1.1, MaxQueryChars: 2000}, want: domain.ErrInvalidSearchSettings},
 	}
 
 	for _, tt := range tests {

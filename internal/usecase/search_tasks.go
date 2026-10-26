@@ -3,7 +3,6 @@ package usecase
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/rs/zerolog/log"
 
@@ -12,9 +11,9 @@ import (
 )
 
 func (uc *UseCase) SearchTasks(ctx context.Context, query string, settings dto.TaskSearchSettingsIn) (dto.TaskSearchOut, error) {
-	query = strings.TrimSpace(query)
-	if query == "" {
-		return dto.TaskSearchOut{}, domain.ErrEmptyQuery
+	query, err := checkQuery(query, settings.MaxQueryChars)
+	if err != nil {
+		return dto.TaskSearchOut{}, err
 	}
 
 	if settings.TopK <= 0 || settings.MinScore < -1 || settings.MinScore > 1 {

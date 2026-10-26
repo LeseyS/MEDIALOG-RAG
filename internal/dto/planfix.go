@@ -20,8 +20,9 @@ type PlanfixLoadOut struct {
 }
 
 type TaskSearchSettingsIn struct {
-	TopK     int
-	MinScore float64
+	TopK          int
+	MinScore      float64
+	MaxQueryChars int
 }
 
 type TaskHitOut struct {

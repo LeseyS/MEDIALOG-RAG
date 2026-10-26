@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
@@ -11,7 +12,7 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
 )
 
-var searchSettings = dto.SearchSettingsIn{CandidateLimit: 50, TopK: 5, RRFConstant: 60}
+var searchSettings = dto.SearchSettingsIn{CandidateLimit: 50, TopK: 5, RRFConstant: 60, MaxQueryChars: 2000}
 
 func fakeWithHits(hits ...domain.ScoredKey) *fakePostgres {
 	fake := newFake()
@@ -218,6 +219,7 @@ func TestSearchRejectsBadInput(t *testing.T) {
 	}{
 		{name: "empty query", query: "", settings: searchSettings, want: domain.ErrEmptyQuery},
 		{name: "blank query", query: "   \t\n", settings: searchSettings, want: domain.ErrEmptyQuery},
+		{name: "query above the length limit", query: strings.Repeat("я", 2001), settings: searchSettings, want: domain.ErrQueryTooLong},
 		{
 			name:     "zero settings",
 			query:    "пароль",
@@ -227,19 +229,19 @@ func TestSearchRejectsBadInput(t *testing.T) {
 		{
 			name:     "top k is not positive",
 			query:    "пароль",
-			settings: dto.SearchSettingsIn{CandidateLimit: 50, TopK: 0, RRFConstant: 60},
+			settings: dto.SearchSettingsIn{CandidateLimit: 50, TopK: 0, RRFConstant: 60, MaxQueryChars: 2000},
 			want:     domain.ErrInvalidSearchSettings,
 		},
 		{
 			name:     "fewer candidates than requested sections",
 			query:    "пароль",
-			settings: dto.SearchSettingsIn{CandidateLimit: 3, TopK: 5, RRFConstant: 60},
+			settings: dto.SearchSettingsIn{CandidateLimit: 3, TopK: 5, RRFConstant: 60, MaxQueryChars: 2000},
 			want:     domain.ErrInvalidSearchSettings,
 		},
 		{
 			name:     "rrf constant is not positive",
 			query:    "пароль",
-			settings: dto.SearchSettingsIn{CandidateLimit: 50, TopK: 5, RRFConstant: 0},
+			settings: dto.SearchSettingsIn{CandidateLimit: 50, TopK: 5, RRFConstant: 0, MaxQueryChars: 2000},
 			want:     domain.ErrInvalidSearchSettings,
 		},
 	}

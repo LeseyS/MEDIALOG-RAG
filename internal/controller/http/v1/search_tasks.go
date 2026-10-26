@@ -1,7 +1,6 @@
 package v1
 
 import (
-	"encoding/json"
 	"net/http"
 	"strconv"
 	"time"
@@ -20,9 +19,7 @@ func (h *Handlers) SearchTasks(w http.ResponseWriter, r *http.Request) {
 
 	var request dto.TaskSearchRequest
 
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		render.JSON(w, dto.ErrorResponse{Error: "malformed json"}, http.StatusBadRequest)
-
+	if !decodeJSON(w, r, &request) {
 		return
 	}
 
@@ -38,8 +35,9 @@ func (h *Handlers) SearchTasks(w http.ResponseWriter, r *http.Request) {
 	}
 
 	out, err := h.useCase.SearchTasks(r.Context(), request.Query, dto.TaskSearchSettingsIn{
-		TopK:     topK,
-		MinScore: h.search.TasksMinScore,
+		TopK:          topK,
+		MinScore:      h.search.TasksMinScore,
+		MaxQueryChars: h.search.MaxQueryChars,
 	})
 	if err != nil {
 		renderSearchError(w, r, err)

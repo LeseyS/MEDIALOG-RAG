@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/rs/zerolog/log"
 
@@ -69,10 +70,25 @@ func (uc *UseCase) searchOnce(ctx context.Context, params domain.SearchParams) (
 	return found, nil
 }
 
-func (uc *UseCase) SearchSections(ctx context.Context, query string, settings dto.SearchSettingsIn) ([]dto.SearchSectionsOut, error) {
+func checkQuery(query string, maxChars int) (string, error) {
 	query = strings.TrimSpace(query)
-	if query == "" {
-		return nil, domain.ErrEmptyQuery
+
+	switch {
+	case query == "":
+		return "", domain.ErrEmptyQuery
+	case maxChars <= 0:
+		return "", domain.ErrInvalidSearchSettings
+	case utf8.RuneCountInString(query) > maxChars:
+		return "", domain.ErrQueryTooLong
+	}
+
+	return query, nil
+}
+
+func (uc *UseCase) SearchSections(ctx context.Context, query string, settings dto.SearchSettingsIn) ([]dto.SearchSectionsOut, error) {
+	query, err := checkQuery(query, settings.MaxQueryChars)
+	if err != nil {
+		return nil, err
 	}
 
 	if settings.TopK <= 0 || settings.CandidateLimit < settings.TopK || settings.RRFConstant <= 0 {

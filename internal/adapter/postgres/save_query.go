@@ -48,3 +48,11 @@ func nullable(value string) any {
 
 	return value
 }
+
+func nullableID(id int) any {
+	if id == 0 {
+		return nil
+	}
+
+	return id
+}

@@ -26,10 +26,11 @@ func Router(r *chi.Mux, uc *usecase.UseCase, cfg config.Config, m *metrics.HTTPS
 			r.Use(crossOrigin(cfg.CORS))
 		}
 
+		r.Use(guardWrites)
+
 		r.Route("/v1", func(r chi.Router) {
 			r.Get("/health", handlers.Health)
 
-			r.Post("/auth/register", handlers.Register)
 			r.Post("/auth/login", handlers.Login)
 			r.Post("/auth/logout", handlers.Logout)
 
@@ -37,14 +38,13 @@ func Router(r *chi.Mux, uc *usecase.UseCase, cfg config.Config, m *metrics.HTTPS
 				r.Use(handlers.Authenticate)
 
 				r.Get("/auth/me", handlers.Me)
+				r.Post("/auth/password", handlers.ChangePassword)
 				r.Post("/search", handlers.SearchSections)
 				r.Post("/answer", handlers.Answer)
 				r.Post("/tasks/search", handlers.SearchTasks)
 				r.Post("/feedback", handlers.Feedback)
 				r.Get("/images/{id}", handlers.ImageByID)
 				r.Get("/help/*", handlers.HelpPage)
-				r.Get("/history", handlers.History)
-				r.Get("/history/{id}", handlers.HistoryEntry)
 			})
 		})
 	})

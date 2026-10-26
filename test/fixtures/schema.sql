@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 4vR4JTYqILlFAA0p1aRxYGsVb9DXBQv6WOOXldOwNz2d4O5xpSHKkbpkSf0lPy2
+\restrict B3Zk5dTWKDJIM6focSd8Ash4q1FvnwhaBH49icAsjfxwlhq2Y7eigxtOc1oOOf4
 
 -- Dumped from database version 16.15 (Debian 16.15-1.pgdg12+2)
 -- Dumped by pg_dump version 16.15 (Debian 16.15-1.pgdg12+2)
@@ -785,6 +785,13 @@ GRANT SELECT,INSERT ON TABLE public.users TO medialog_rt;
 
 
 --
+-- Name: COLUMN users.password_hash; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(password_hash) ON TABLE public.users TO medialog_rt;
+
+
+--
 -- Name: SEQUENCE users_id_seq; Type: ACL; Schema: public; Owner: -
 --
 
@@ -826,5 +833,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT ON TABL
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 4vR4JTYqILlFAA0p1aRxYGsVb9DXBQv6WOOXldOwNz2d4O5xpSHKkbpkSf0lPy2
+\unrestrict B3Zk5dTWKDJIM6focSd8Ash4q1FvnwhaBH49icAsjfxwlhq2Y7eigxtOc1oOOf4
 

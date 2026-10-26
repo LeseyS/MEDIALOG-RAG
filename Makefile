@@ -15,7 +15,7 @@ MIGRATE = docker compose run --rm migrate -path=/migrations -database=$(COMPOSE_
 
 .PHONY: help env up down clean logs ps psql psql-rt psql-prep \
         migrate-up migrate-down migrate-version migrate-force migrate-create \
-        build image run fmt vet test test-integration test-fixture test-seed test-fixture-run eval queries planfix-load lint tidy check release
+        build image run fmt vet test test-integration test-fixture test-seed test-fixture-run eval queries planfix-load users user-add user-reset user-disable user-enable lint tidy check release
 
 help:
 	@echo "Окружение"
@@ -53,6 +53,7 @@ help:
 	@echo "  make lint             golangci-lint"
 	@echo "  make tidy             go mod tidy"
 	@echo "  make check            fmt + vet + test + lint"
+	@echo "  make users            учётные записи; user-add|user-reset|user-disable|user-enable email=…"
 	@echo "  make release v=1.2.3  тег v1.2.3 с актуального main: образ, релиз на GitHub, деплой"
 
 env:
@@ -164,3 +165,12 @@ check:
 release:
 	@test -n "$(v)" || { echo "укажите версию: make release v=1.2.3"; exit 1; }
 	./scripts/release.sh "$(v)"
+
+ADMIN = POSTGRES_USER=medialog_prep POSTGRES_PASSWORD=$(POSTGRES_PREP_PASSWORD) LOGGER_LEVEL=warn LOGGER_LOKI_URL= LOGGER_PRETTY_CONSOLE=true go run ./admin
+
+users:
+	@$(ADMIN) list
+
+user-add user-reset user-disable user-enable:
+	@test -n "$(email)" || { echo "укажите почту: make $@ email=someone@clinic.ru"; exit 1; }
+	@$(ADMIN) $(subst user-,,$@) -email "$(email)"

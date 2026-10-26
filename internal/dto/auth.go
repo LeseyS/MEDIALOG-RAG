@@ -8,9 +8,25 @@ type CredentialsIn struct {
 }
 
 type AuthSettingsIn struct {
-	AllowedEmailDomains []string
-	MinPasswordLength   int
-	SessionTTL          time.Duration
+	MinPasswordLength int
+	SessionTTL        time.Duration
+}
+
+type PasswordChangeIn struct {
+	Email   string
+	Current string
+	Next    string
+}
+
+type IssuedPasswordOut struct {
+	Email    string
+	Password string
+}
+
+type UserListOut struct {
+	Email     string
+	Disabled  bool
+	CreatedAt time.Time
 }
 
 type UserOut struct {
@@ -27,6 +43,11 @@ type SessionOut struct {
 type CredentialsRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+}
+
+type PasswordChangeRequest struct {
+	Current string `json:"current_password"`
+	Next    string `json:"new_password"`
 }
 
 type UserResponse struct {

@@ -348,26 +348,29 @@ docker compose exec -T api wget -q -O - http://127.0.0.1:8080/api/v1/health
 Если прокси недоступен, `/answer` вернёт `degraded` с причиной, а поиск продолжит
 работать — недоступная модель не ошибка.
 
-## Первый пользователь
+## Учётные записи
 
-Регистрация открыта: любой, кто видит веб-интерфейс, заведёт себе учётную запись.
-Ограничить — списком доменов в `.env`, тогда чужая почта получит отказ:
-
-```
-AUTH_ALLOWED_EMAIL_DOMAINS=clinic.ru
-```
-
-Пустой список означает «любая почта». Пароль короче `AUTH_MIN_PASSWORD_LENGTH`
-не примут, по умолчанию это 10 символов.
+Регистрации нет: учётки заводит администратор на сервере, командой из того же образа API.
+Сервис `admin` в compose запускается только так, при деплое он не поднимается:
 
 ```bash
-curl -si localhost/api/v1/auth/register \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"ivanov@clinic.ru","password":"..."}'
+cd /opt/medialog
+docker compose run --rm admin add -email ivanov@clinic.ru
 ```
 
-В ответе — кука `session`, `HttpOnly`. Сброса пароля нет: забытый пароль
-администратор меняет в базе, заменяя хеш строки в `users`.
+Команда печатает пароль **один раз** — его надо передать сотруднику, а сотрудник меняет
+его сам после входа («Сменить пароль» в шапке). Остальное:
+
+```bash
+docker compose run --rm admin list
+docker compose run --rm admin reset -email ivanov@clinic.ru
+docker compose run --rm admin disable -email ivanov@clinic.ru
+docker compose run --rm admin enable -email ivanov@clinic.ru
+```
+
+`reset` выдаёт новый одноразовый пароль, `disable` сразу закрывает все сессии сотрудника.
+Утилита работает под ролью `medialog_prep` с паролем `POSTGRES_PREP_PASSWORD` из `.env`:
+у рантайма прав менять пользователей нет.
 
 ## Фаервол
 

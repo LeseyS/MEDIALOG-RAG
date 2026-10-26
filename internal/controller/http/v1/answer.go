@@ -1,7 +1,6 @@
 package v1
 
 import (
-	"encoding/json"
 	"net/http"
 	"time"
 
@@ -17,9 +16,7 @@ func (h *Handlers) Answer(w http.ResponseWriter, r *http.Request) {
 
 	var request dto.AnswerRequest
 
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		render.JSON(w, dto.ErrorResponse{Error: "malformed json"}, http.StatusBadRequest)
-
+	if !decodeJSON(w, r, &request) {
 		return
 	}
 
@@ -28,8 +25,8 @@ func (h *Handlers) Answer(w http.ResponseWriter, r *http.Request) {
 		topK = request.TopK
 	}
 
-	if topK > h.search.CandidateLimit {
-		render.JSON(w, dto.ErrorResponse{Error: "top_k is above the candidate limit"}, http.StatusBadRequest)
+	if topK > h.llm.MaxSections {
+		render.JSON(w, dto.ErrorResponse{Error: "top_k is above the llm section limit"}, http.StatusBadRequest)
 
 		return
 	}
@@ -39,6 +36,7 @@ func (h *Handlers) Answer(w http.ResponseWriter, r *http.Request) {
 			CandidateLimit: h.search.CandidateLimit,
 			TopK:           topK,
 			RRFConstant:    h.search.RRFConstant,
+			MaxQueryChars:  h.search.MaxQueryChars,
 		},
 		MaxSections:  topK,
 		ContextChars: h.llm.ContextChars,

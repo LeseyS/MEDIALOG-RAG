@@ -274,14 +274,17 @@ func (s *Suite) TestEmptyOptionalFieldsBecomeNull() {
 
 func (s *Suite) TestFeedbackIsStoredAndReplaced() {
 	s.inRolledBackTX(func(ctx context.Context) {
+		owner := s.createUser(ctx, "owner")
+
 		queryID, err := s.repo.SaveQuery(ctx, domain.QueryLog{
-			Kind:  domain.QueryKindAnswer,
-			Query: "как настроить сетку расписания",
+			Kind:   domain.QueryKindAnswer,
+			Query:  "как настроить сетку расписания",
+			UserID: owner.ID,
 		})
 		s.NoError(err)
 		s.Positive(queryID)
 
-		s.NoError(s.repo.SaveFeedback(ctx, domain.Feedback{QueryID: queryID, Helpful: false, Comment: "описан старый интерфейс"}))
+		s.NoError(s.repo.SaveFeedback(ctx, domain.Feedback{QueryID: queryID, UserID: owner.ID, Helpful: false, Comment: "описан старый интерфейс"}))
 
 		var (
 			helpful bool
@@ -298,13 +301,13 @@ func (s *Suite) TestFeedbackIsStoredAndReplaced() {
 		s.False(helpful)
 		s.Equal("описан старый интерфейс", comment)
 
-		s.NoError(s.repo.SaveFeedback(ctx, domain.Feedback{QueryID: queryID, Helpful: true}))
+		s.NoError(s.repo.SaveFeedback(ctx, domain.Feedback{QueryID: queryID, UserID: owner.ID, Helpful: true}))
 
 		read()
 		s.True(helpful, "повторная оценка должна перезаписывать прежнюю")
 		s.Empty(comment)
 
-		s.NoError(s.repo.DeleteFeedback(ctx, queryID))
+		s.NoError(s.repo.DeleteFeedback(ctx, queryID, owner.ID))
 
 		var left int
 		s.NoError(transaction.TryExtractTX(ctx).
@@ -315,9 +318,42 @@ func (s *Suite) TestFeedbackIsStoredAndReplaced() {
 
 func (s *Suite) TestFeedbackForUnknownQueryIsRejected() {
 	s.inRolledBackTX(func(ctx context.Context) {
-		err := s.repo.SaveFeedback(ctx, domain.Feedback{QueryID: 999999999, Helpful: true})
+		owner := s.createUser(ctx, "owner")
+
+		err := s.repo.SaveFeedback(ctx, domain.Feedback{QueryID: 999999999, UserID: owner.ID, Helpful: true})
 
 		s.ErrorIs(err, domain.ErrNotFound)
+	})
+}
+
+func (s *Suite) TestFeedbackOfAnotherUserIsRejected() {
+	s.inRolledBackTX(func(ctx context.Context) {
+		owner := s.createUser(ctx, "owner")
+		stranger := s.createUser(ctx, "stranger")
+
+		queryID, err := s.repo.SaveQuery(ctx, domain.QueryLog{Kind: domain.QueryKindAnswer, Query: "вопрос владельца", UserID: owner.ID})
+		s.NoError(err)
+
+		s.NoError(s.repo.SaveFeedback(ctx, domain.Feedback{QueryID: queryID, UserID: owner.ID, Helpful: true}))
+
+		owned, err := s.repo.QueryOwned(ctx, queryID, stranger.ID)
+		s.NoError(err)
+		s.False(owned)
+
+		err = s.repo.SaveFeedback(ctx, domain.Feedback{QueryID: queryID, UserID: stranger.ID, Helpful: false, Comment: "чужая оценка"})
+		s.ErrorIs(err, domain.ErrNotFound)
+
+		s.NoError(s.repo.DeleteFeedback(ctx, queryID, stranger.ID))
+
+		var (
+			helpful bool
+			author  int
+		)
+
+		s.NoError(transaction.TryExtractTX(ctx).
+			QueryRow(ctx, `select helpful, user_id from feedback where query_id = $1`, queryID).Scan(&helpful, &author))
+		s.True(helpful, "чужой пользователь не должен перезаписать оценку")
+		s.Equal(owner.ID, author, "автор оценки не должен смениться")
 	})
 }
 

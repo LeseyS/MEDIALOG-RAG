@@ -23,13 +23,13 @@ func TestSaveFeedbackStoresTheRating(t *testing.T) {
 	}{
 		{
 			name: "helpful",
-			in:   dto.FeedbackIn{QueryID: 42, Helpful: boolPtr(true)},
-			want: domain.Feedback{QueryID: 42, Helpful: true},
+			in:   dto.FeedbackIn{QueryID: 42, UserID: 7, Helpful: boolPtr(true)},
+			want: domain.Feedback{QueryID: 42, UserID: 7, Helpful: true},
 		},
 		{
 			name: "not helpful with a comment",
-			in:   dto.FeedbackIn{QueryID: 42, Helpful: boolPtr(false), Comment: "описан старый интерфейс"},
-			want: domain.Feedback{QueryID: 42, Helpful: false, Comment: "описан старый интерфейс"},
+			in:   dto.FeedbackIn{QueryID: 42, UserID: 7, Helpful: boolPtr(false), Comment: "описан старый интерфейс"},
+			want: domain.Feedback{QueryID: 42, UserID: 7, Helpful: false, Comment: "описан старый интерфейс"},
 		},
 	}
 
@@ -60,7 +60,7 @@ func TestSaveFeedbackRemovesTheRatingWhenHelpfulIsMissing(t *testing.T) {
 	fake := newFake()
 
 	err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{}).
-		SaveFeedback(context.Background(), dto.FeedbackIn{QueryID: 42, Comment: "останется без оценки"})
+		SaveFeedback(context.Background(), dto.FeedbackIn{QueryID: 42, UserID: 7, Comment: "останется без оценки"})
 	if err != nil {
 		t.Fatalf("want no error, got %v", err)
 	}
@@ -74,12 +74,31 @@ func TestSaveFeedbackRemovesTheRatingWhenHelpfulIsMissing(t *testing.T) {
 	}
 }
 
-func TestSaveFeedbackRejectsUnknownQuery(t *testing.T) {
-	err := usecase.New(newFake(), &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{}).
-		SaveFeedback(context.Background(), dto.FeedbackIn{QueryID: 0, Helpful: boolPtr(true)})
+func TestSaveFeedbackRejectsQueriesOfOthers(t *testing.T) {
+	tests := []struct {
+		name string
+		in   dto.FeedbackIn
+	}{
+		{name: "zero query id", in: dto.FeedbackIn{QueryID: 0, UserID: 7, Helpful: boolPtr(true)}},
+		{name: "unknown query", in: dto.FeedbackIn{QueryID: 99, UserID: 7, Helpful: boolPtr(true)}},
+		{name: "query of another user", in: dto.FeedbackIn{QueryID: 42, UserID: 8, Helpful: boolPtr(true)}},
+		{name: "removing a rating of another user", in: dto.FeedbackIn{QueryID: 42, UserID: 8}},
+		{name: "anonymous request", in: dto.FeedbackIn{QueryID: 42, Helpful: boolPtr(true)}},
+	}
 
-	if !errors.Is(err, domain.ErrNotFound) {
-		t.Errorf("error = %v, want %v", err, domain.ErrNotFound)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fake := newFake()
+
+			err := usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{}).SaveFeedback(context.Background(), tt.in)
+			if !errors.Is(err, domain.ErrNotFound) {
+				t.Errorf("error = %v, want %v", err, domain.ErrNotFound)
+			}
+
+			if len(fake.feedback) != 0 || len(fake.deleted) != 0 {
+				t.Errorf("storage was touched: saved %v, deleted %v", fake.feedback, fake.deleted)
+			}
+		})
 	}
 }
 
@@ -88,8 +107,8 @@ func TestSaveFeedbackPropagatesStorageFailures(t *testing.T) {
 		name string
 		in   dto.FeedbackIn
 	}{
-		{name: "save fails", in: dto.FeedbackIn{QueryID: 42, Helpful: boolPtr(true)}},
-		{name: "delete fails", in: dto.FeedbackIn{QueryID: 42}},
+		{name: "save fails", in: dto.FeedbackIn{QueryID: 42, UserID: 7, Helpful: boolPtr(true)}},
+		{name: "delete fails", in: dto.FeedbackIn{QueryID: 42, UserID: 7}},
 	}
 
 	for _, tt := range tests {

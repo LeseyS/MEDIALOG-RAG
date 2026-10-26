@@ -9,8 +9,11 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 )
 
+const absentPassword = "password of a user that does not exist"
+
 type Hasher struct {
-	cost int
+	cost   int
+	absent []byte
 }
 
 func New(cost int) *Hasher {
@@ -18,7 +21,12 @@ func New(cost int) *Hasher {
 		cost = bcrypt.DefaultCost
 	}
 
-	return &Hasher{cost: cost}
+	absent, err := bcrypt.GenerateFromPassword([]byte(absentPassword), cost)
+	if err != nil {
+		panic(fmt.Sprintf("hash the absent user password: %v", err))
+	}
+
+	return &Hasher{cost: cost, absent: absent}
 }
 
 func (h *Hasher) Hash(plain string) (string, error) {
@@ -40,4 +48,8 @@ func (h *Hasher) Compare(hash, plain string) error {
 	}
 
 	return nil
+}
+
+func (h *Hasher) CompareAbsent(plain string) {
+	_ = bcrypt.CompareHashAndPassword(h.absent, []byte(plain))
 }

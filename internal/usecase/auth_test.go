@@ -12,136 +12,78 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
 )
 
+const ivanovPhrase = "длинный пароль"
+
 var authSettings = dto.AuthSettingsIn{
-	AllowedEmailDomains: []string{"clinic.ru"},
-	MinPasswordLength:   10,
-	SessionTTL:          time.Hour,
+	MinPasswordLength: 10,
+	SessionTTL:        time.Hour,
 }
 
-func newAuthUseCase(fake *fakePostgres) *usecase.UseCase {
-	return usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, &fakePasswords{})
+func newAuthUseCase(fake *fakePostgres, passwords *fakePasswords) *usecase.UseCase {
+	return usecase.New(fake, &fakeEmbedder{}, &fakeLLM{}, passwords)
 }
 
-func TestRegisterOpensASession(t *testing.T) {
+func fakeWithUser(disabled bool) *fakePostgres {
 	fake := newFake()
+	fake.users["ivanov@clinic.ru"] = domain.User{
+		ID:           1,
+		Email:        "ivanov@clinic.ru",
+		PasswordHash: "hash:" + ivanovPhrase,
+		Disabled:     disabled,
+	}
 
-	got, err := newAuthUseCase(fake).Register(context.Background(),
-		dto.CredentialsIn{Email: "  Ivanov@Clinic.RU ", Password: "длинный пароль"}, authSettings)
+	return fake
+}
+
+func TestLoginOpensASessionForTheNormalizedEmail(t *testing.T) {
+	fake := fakeWithUser(false)
+
+	session, err := newAuthUseCase(fake, &fakePasswords{}).Login(context.Background(),
+		dto.CredentialsIn{Email: "  Ivanov@Clinic.RU ", Password: ivanovPhrase}, authSettings)
 	if err != nil {
-		t.Fatalf("want no error, got %v", err)
+		t.Fatalf("want a session, got %v", err)
 	}
 
-	if got.User.Email != "ivanov@clinic.ru" {
-		t.Errorf("email = %q, want it trimmed and lowercased", got.User.Email)
-	}
-
-	if got.Token == "" {
-		t.Error("token is empty")
-	}
-
-	if got.ExpiresAt.Before(time.Now()) {
-		t.Errorf("expires at %v, want a future moment", got.ExpiresAt)
-	}
-
-	stored := fake.users["ivanov@clinic.ru"]
-	if stored.PasswordHash == "длинный пароль" || stored.PasswordHash == "" {
-		t.Errorf("password hash = %q, want the password hashed", stored.PasswordHash)
+	if session.User.Email != "ivanov@clinic.ru" || session.Token == "" {
+		t.Errorf("session = %+v, want a token for the normalized email", session)
 	}
 
 	if len(fake.sessions) != 1 {
-		t.Fatalf("sessions = %d, want 1", len(fake.sessions))
-	}
-
-	for tokenHash := range fake.sessions {
-		if strings.Contains(tokenHash, got.Token) {
-			t.Error("the raw token is stored, want only its hash")
-		}
-	}
-}
-
-func TestRegisterRejectsBadInput(t *testing.T) {
-	tests := []struct {
-		name  string
-		in    dto.CredentialsIn
-		setup func(*fakePostgres)
-		want  error
-	}{
-		{
-			name: "short password",
-			in:   dto.CredentialsIn{Email: "ivanov@clinic.ru", Password: "короткий"},
-			want: domain.ErrPasswordTooShort,
-		},
-		{
-			name: "foreign domain",
-			in:   dto.CredentialsIn{Email: "ivanov@gmail.com", Password: "длинный пароль"},
-			want: domain.ErrEmailDomainNotAllowed,
-		},
-		{
-			name: "not an email",
-			in:   dto.CredentialsIn{Email: "ivanov", Password: "длинный пароль"},
-			want: domain.ErrInvalidCredentials,
-		},
-		{
-			name:  "email already taken",
-			in:    dto.CredentialsIn{Email: "ivanov@clinic.ru", Password: "длинный пароль"},
-			setup: func(f *fakePostgres) { f.users["ivanov@clinic.ru"] = domain.User{ID: 1, Email: "ivanov@clinic.ru"} },
-			want:  domain.ErrEmailTaken,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			fake := newFake()
-
-			if tt.setup != nil {
-				tt.setup(fake)
-			}
-
-			_, err := newAuthUseCase(fake).Register(context.Background(), tt.in, authSettings)
-			if !errors.Is(err, tt.want) {
-				t.Errorf("error = %v, want %v", err, tt.want)
-			}
-		})
+		t.Errorf("stored %d sessions, want 1", len(fake.sessions))
 	}
 }
 
 func TestLoginHidesWhetherTheEmailExists(t *testing.T) {
-	fake := newFake()
-
-	if _, err := newAuthUseCase(fake).Register(context.Background(),
-		dto.CredentialsIn{Email: "ivanov@clinic.ru", Password: "длинный пароль"}, authSettings); err != nil {
-		t.Fatalf("register: %v", err)
-	}
-
 	tests := []struct {
-		name string
-		in   dto.CredentialsIn
+		name       string
+		in         dto.CredentialsIn
+		wantAbsent int
 	}{
 		{name: "wrong password", in: dto.CredentialsIn{Email: "ivanov@clinic.ru", Password: "другой пароль"}},
-		{name: "unknown email", in: dto.CredentialsIn{Email: "petrov@clinic.ru", Password: "длинный пароль"}},
+		{name: "unknown email", in: dto.CredentialsIn{Email: "petrov@clinic.ru", Password: ivanovPhrase}, wantAbsent: 1},
+		{name: "not an email", in: dto.CredentialsIn{Email: "ivanov", Password: ivanovPhrase}, wantAbsent: 1},
+		{name: "password above the bcrypt limit", in: dto.CredentialsIn{Email: "ivanov@clinic.ru", Password: strings.Repeat("x", 73)}, wantAbsent: 1},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := newAuthUseCase(fake).Login(context.Background(), tt.in, authSettings)
+			passwords := &fakePasswords{}
+
+			_, err := newAuthUseCase(fakeWithUser(false), passwords).Login(context.Background(), tt.in, authSettings)
 			if !errors.Is(err, domain.ErrInvalidCredentials) {
-				t.Errorf("error = %v, want the same error for both cases", err)
+				t.Errorf("error = %v, want the same error for every case", err)
+			}
+
+			if passwords.absent != tt.wantAbsent {
+				t.Errorf("absent comparisons = %d, want %d so the timing does not tell the cases apart", passwords.absent, tt.wantAbsent)
 			}
 		})
 	}
 }
 
 func TestLoginRefusesDisabledUser(t *testing.T) {
-	fake := newFake()
-	fake.users["ivanov@clinic.ru"] = domain.User{
-		ID:           1,
-		Email:        "ivanov@clinic.ru",
-		PasswordHash: "hash:длинный пароль",
-		Disabled:     true,
-	}
-
-	_, err := newAuthUseCase(fake).Login(context.Background(),
-		dto.CredentialsIn{Email: "ivanov@clinic.ru", Password: "длинный пароль"}, authSettings)
+	_, err := newAuthUseCase(fakeWithUser(true), &fakePasswords{}).Login(context.Background(),
+		dto.CredentialsIn{Email: "ivanov@clinic.ru", Password: ivanovPhrase}, authSettings)
 
 	if !errors.Is(err, domain.ErrInvalidCredentials) {
 		t.Errorf("error = %v, want %v", err, domain.ErrInvalidCredentials)
@@ -149,22 +91,16 @@ func TestLoginRefusesDisabledUser(t *testing.T) {
 }
 
 func TestSessionLifecycle(t *testing.T) {
-	fake := newFake()
-	uc := newAuthUseCase(fake)
+	uc := newAuthUseCase(fakeWithUser(false), &fakePasswords{})
 
-	session, err := uc.Register(context.Background(),
-		dto.CredentialsIn{Email: "ivanov@clinic.ru", Password: "длинный пароль"}, authSettings)
+	session, err := uc.Login(context.Background(), dto.CredentialsIn{Email: "ivanov@clinic.ru", Password: ivanovPhrase}, authSettings)
 	if err != nil {
-		t.Fatalf("register: %v", err)
+		t.Fatalf("login: %v", err)
 	}
 
 	user, err := uc.UserBySession(context.Background(), session.Token)
-	if err != nil {
-		t.Fatalf("want the session to work, got %v", err)
-	}
-
-	if user.Email != "ivanov@clinic.ru" {
-		t.Errorf("email = %q", user.Email)
+	if err != nil || user.Email != "ivanov@clinic.ru" {
+		t.Fatalf("user = %+v, err = %v, want the session to work", user, err)
 	}
 
 	if err := uc.Logout(context.Background(), session.Token); err != nil {
@@ -177,7 +113,7 @@ func TestSessionLifecycle(t *testing.T) {
 }
 
 func TestSessionRejectsUnknownAndEmptyTokens(t *testing.T) {
-	uc := newAuthUseCase(newFake())
+	uc := newAuthUseCase(newFake(), &fakePasswords{})
 
 	for _, token := range []string{"", "no-such-token"} {
 		if _, err := uc.UserBySession(context.Background(), token); !errors.Is(err, domain.ErrUnauthorized) {
@@ -186,13 +122,54 @@ func TestSessionRejectsUnknownAndEmptyTokens(t *testing.T) {
 	}
 }
 
-func TestRegisterWithoutDomainAllowlistAcceptsAnyEmail(t *testing.T) {
-	settings := authSettings
-	settings.AllowedEmailDomains = nil
+func TestChangePassword(t *testing.T) {
+	tests := []struct {
+		name    string
+		current string
+		next    string
+		want    error
+	}{
+		{name: "wrong current password", current: "другой пароль", next: "новый длинный пароль", want: domain.ErrInvalidCredentials},
+		{name: "new password too short", current: ivanovPhrase, next: "короткий", want: domain.ErrPasswordTooShort},
+		{name: "new password above the bcrypt limit", current: ivanovPhrase, next: strings.Repeat("x", 73), want: domain.ErrPasswordTooLong},
+		{name: "valid change", current: ivanovPhrase, next: "новый длинный пароль"},
+	}
 
-	_, err := newAuthUseCase(newFake()).Register(context.Background(),
-		dto.CredentialsIn{Email: "ivanov@gmail.com", Password: "длинный пароль"}, settings)
-	if err != nil {
-		t.Errorf("want any domain accepted, got %v", err)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fake := fakeWithUser(false)
+			fake.sessions["old"] = domain.Session{TokenHash: "old", UserID: 1, ExpiresAt: time.Now().Add(time.Hour)}
+
+			session, err := newAuthUseCase(fake, &fakePasswords{}).ChangePassword(context.Background(),
+				dto.PasswordChangeIn{Email: "ivanov@clinic.ru", Current: tt.current, Next: tt.next}, authSettings)
+
+			if tt.want != nil {
+				if !errors.Is(err, tt.want) {
+					t.Fatalf("error = %v, want %v", err, tt.want)
+				}
+
+				if fake.users["ivanov@clinic.ru"].PasswordHash != "hash:"+ivanovPhrase {
+					t.Error("password must stay unchanged on error")
+				}
+
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("want success, got %v", err)
+			}
+
+			if fake.users["ivanov@clinic.ru"].PasswordHash != "hash:"+tt.next {
+				t.Error("password hash was not replaced")
+			}
+
+			if _, ok := fake.sessions["old"]; ok {
+				t.Error("old sessions must be closed after a password change")
+			}
+
+			if session.Token == "" || len(fake.sessions) != 1 {
+				t.Errorf("want exactly one fresh session, got %d", len(fake.sessions))
+			}
+		})
 	}
 }

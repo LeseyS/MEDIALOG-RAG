@@ -42,26 +42,35 @@ make test-fixture-run   # сюита против фикстуры
 
 ## Вход
 
-Все ручки, кроме регистрации, входа, выхода и `/health`, требуют сессию — куку `session`,
-HttpOnly. Без неё приходит 401 и `{"error": "unauthorized"}`.
+Все ручки, кроме входа, выхода и `/health`, требуют сессию — куку `session`, HttpOnly.
+Без неё приходит 401 и `{"error": "unauthorized"}`. **Регистрации нет:** учётные записи
+заводит администратор, пароль выдаётся одноразовый, сотрудник меняет его сам.
 
 ```bash
-curl -c jar -X POST localhost:8080/api/v1/auth/register \
+make user-add email=ivanov@clinic.ru      # печатает выданный пароль один раз
+make users                                # список, user-reset|user-disable|user-enable email=…
+
+curl -c jar -X POST localhost:8080/api/v1/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"email": "ivanov@clinic.ru", "password": "длинный пароль"}'
+  -d '{"email": "ivanov@clinic.ru", "password": "выданный пароль"}'
 
 curl -b jar localhost:8080/api/v1/auth/me      # {"email":"ivanov@clinic.ru"}
 ```
 
-Домен почты ограничивается `AUTH_ALLOWED_EMAIL_DOMAINS`; пустое значение разрешает любой.
-Минимальная длина пароля — `AUTH_MIN_PASSWORD_LENGTH`, по умолчанию 10.
+Смена пароля — `POST /api/v1/auth/password` с `current_password` и `new_password`:
+все сессии закрываются, текущая получает новую куку. Минимальная длина —
+`AUTH_MIN_PASSWORD_LENGTH`, по умолчанию 10, максимум — 72 байта, предел bcrypt.
 
-Тексты ошибок, на которые можно ветвиться: `invalid credentials`, `email already registered`,
-`email domain not allowed`, `password too short`, `too many attempts`, `unauthorized`.
+Тексты ошибок, на которые можно ветвиться: `invalid credentials`, `password too short`,
+`password too long`, `too many attempts`, `unauthorized`.
 
 Вход не различает несуществующую почту и неверный пароль — в обоих случаях
-`invalid credentials`. После `AUTH_MAX_LOGIN_ATTEMPTS` неудач подряд по одной почте
-вход блокируется на `AUTH_LOGIN_WINDOW`, ответ 429.
+`invalid credentials`. После `AUTH_MAX_LOGIN_ATTEMPTS` попыток по одной почте или
+`AUTH_MAX_LOGIN_ATTEMPTS_PER_IP` с одного адреса за `AUTH_LOGIN_WINDOW` ответ 429.
+
+Запросы с телом принимаются только как `application/json` (иначе 415), не больше 64 КБ
+(иначе 413) и не с чужого сайта (иначе 403). Вопрос — до `SEARCH_MAX_QUERY_CHARS`
+символов, иначе 400 `query too long`.
 
 ## Три ручки
 
@@ -194,20 +203,6 @@ GET /api/v1/help/coupons_create.htm
 
 Каталог задаётся `HELP_SOURCE_DIR`; в разработке это `medialog_help` из репозитория
 `MIS-RAG-PREP`, в продакшене — общий том, как и с картинками.
-
-## История
-
-```
-GET /api/v1/history?limit=50   → {"items": [{query_id, query, created_at, degraded, answer?, reason?}]}
-GET /api/v1/history/{query_id} → один элемент
-```
-
-Только вопросы, заданные через `/answer`, только свои, новые сверху. Поле `answer`
-приходит, лишь когда сервис настроен хранить тексты ответов (`SEARCH_STORE_ANSWERS=true`);
-по умолчанию его нет, и интерфейс показывает вопрос с кнопкой «Спросить снова».
-
-Чужой `query_id` даёт 404, а не 403 — чтобы перебором нельзя было узнать, какие вопросы
-существуют.
 
 ## Ошибки
 

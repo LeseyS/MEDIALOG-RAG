@@ -14,14 +14,17 @@ type Postgres interface {
 	ChunksBySectionIDs(ctx context.Context, sectionIDs []int) (map[int][]domain.Chunk, error)
 	SaveQuery(ctx context.Context, entry domain.QueryLog) (int, error)
 	SaveFeedback(ctx context.Context, feedback domain.Feedback) error
-	DeleteFeedback(ctx context.Context, queryID int) error
+	DeleteFeedback(ctx context.Context, queryID, userID int) error
+	QueryOwned(ctx context.Context, queryID, userID int) (bool, error)
 	CreateUser(ctx context.Context, email, passwordHash string) (domain.User, error)
 	UserByEmail(ctx context.Context, email string) (domain.User, error)
 	CreateSession(ctx context.Context, session domain.Session) error
 	UserBySession(ctx context.Context, tokenHash string) (domain.User, error)
 	DeleteSession(ctx context.Context, tokenHash string) error
-	HistoryByUser(ctx context.Context, userID, limit int) ([]domain.HistoryEntry, error)
-	HistoryEntry(ctx context.Context, queryID, userID int) (domain.HistoryEntry, error)
+	DeleteUserSessions(ctx context.Context, userID int) error
+	SetUserPassword(ctx context.Context, email, passwordHash string) (int, error)
+	SetUserDisabled(ctx context.Context, email string, disabled bool) (int, error)
+	Users(ctx context.Context) ([]domain.User, error)
 	Ping(ctx context.Context) error
 	SearchSections(ctx context.Context, params domain.SearchParams) ([]domain.ScoredKey, error)
 	PlanfixChunkHashes(ctx context.Context, taskIDs []int, model string) (map[int]string, error)
@@ -44,6 +47,7 @@ type LLM interface {
 type Passwords interface {
 	Hash(plain string) (string, error)
 	Compare(hash, plain string) error
+	CompareAbsent(plain string)
 }
 
 type UseCase struct {
