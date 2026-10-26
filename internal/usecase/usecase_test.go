@@ -47,6 +47,9 @@ type fakePlanfix struct {
 	transactions int
 	inside       bool
 	outsideSaves int
+	found        []domain.ScoredPlanfixTask
+	searchErr    error
+	searchParams []domain.PlanfixSearchParams
 }
 
 type fakeLLM struct {
@@ -329,6 +332,16 @@ func (f *fakePostgres) SavePlanfixChunk(_ context.Context, chunk domain.PlanfixC
 	f.planfix.chunks = append(f.planfix.chunks, chunk)
 
 	return f.planfix.saveErr
+}
+
+func (f *fakePostgres) SearchPlanfixTasks(_ context.Context, params domain.PlanfixSearchParams) ([]domain.ScoredPlanfixTask, error) {
+	f.planfix.searchParams = append(f.planfix.searchParams, params)
+
+	if f.planfix.searchErr != nil {
+		return nil, f.planfix.searchErr
+	}
+
+	return f.planfix.found, nil
 }
 
 func (f *fakePostgres) InTransaction(ctx context.Context, fn func(ctx context.Context) error) error {

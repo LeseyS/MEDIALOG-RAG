@@ -15,7 +15,7 @@ func validConfig() config.Config {
 			WriteTimeout: 90 * time.Second,
 		},
 		Embedder: config.Embedder{Dim: 1024},
-		Search:   config.Search{CandidateLimit: 50, TopK: 5, RRFConstant: 60},
+		Search:   config.Search{CandidateLimit: 50, TopK: 5, RRFConstant: 60, TasksTopK: 10, TasksMinScore: 0.45},
 		LLM:      config.LLM{Enabled: false},
 		Auth: config.Auth{
 			MinPasswordLength: 10,
@@ -55,6 +55,25 @@ func TestValidate(t *testing.T) {
 			name:    "top k is not positive",
 			mutate:  func(c *config.Config) { c.Search.TopK = 0 },
 			wantErr: true,
+		},
+		{
+			name:    "tasks top k is not positive",
+			mutate:  func(c *config.Config) { c.Search.TasksTopK = 0 },
+			wantErr: true,
+		},
+		{
+			name:    "tasks top k exceeds candidate limit",
+			mutate:  func(c *config.Config) { c.Search.TasksTopK = 51 },
+			wantErr: true,
+		},
+		{
+			name:    "tasks min score above one",
+			mutate:  func(c *config.Config) { c.Search.TasksMinScore = 1.5 },
+			wantErr: true,
+		},
+		{
+			name:   "negative tasks min score is a valid cosine",
+			mutate: func(c *config.Config) { c.Search.TasksMinScore = -0.2 },
 		},
 		{
 			name: "llm enabled without model",

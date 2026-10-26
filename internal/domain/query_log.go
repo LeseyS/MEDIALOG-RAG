@@ -3,6 +3,7 @@ package domain
 const (
 	QueryKindSearch = "search"
 	QueryKindAnswer = "answer"
+	QueryKindTasks  = "tasks"
 )
 
 type QueryLog struct {

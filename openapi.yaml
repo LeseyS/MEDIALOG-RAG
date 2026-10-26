@@ -278,6 +278,63 @@ paths:
                 failed:
                   value: {error: "search failed"}
 
+  /api/v1/tasks/search:
+    post:
+      tags: [задачи]
+      summary: Найти похожие задачи Планфикса
+      description: |
+        Ищет по пересказам задач Планфикса тем же вектором вопроса, что и поиск по справке,
+        и возвращает список задач со ссылками. В LLM задачи не отправляются: ответа модели
+        у этой ручки нет.
+
+        Задачи со сходством ниже порога сервиса (`SEARCH_TASKS_MIN_SCORE`) не возвращаются,
+        поэтому пустой список — нормальный ответ на вопрос не по теме задач.
+
+        `degraded: true` с `reason: embedder unavailable` — сайдкар эмбеддингов не ответил.
+        Полнотекстового запасного пути у задач нет, список пустой, код остаётся 200.
+      operationId: searchTasks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskSearchRequest'
+      responses:
+        "200":
+          description: Задачи в порядке сходства
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskSearchResponse'
+        "400":
+          description: Пустой вопрос, битый JSON или top_k больше лимита кандидатов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                empty:
+                  value: {error: "empty query"}
+                malformed:
+                  value: {error: "malformed json"}
+                topK:
+                  value: {error: "top_k is above the candidate limit"}
+        "401":
+          description: Нет сессии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: База недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                failed:
+                  value: {error: "search failed"}
+
   /api/v1/answer:
     post:
       tags: [поиск]
@@ -536,6 +593,76 @@ components:
           minimum: 1
           description: Сколько разделов вернуть. По умолчанию из конфигурации сервиса.
           example: 5
+
+    TaskSearchRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          description: Вопрос или описание проблемы своими словами.
+          example: пациенту не приходит смс с кодом при прикреплении
+        top_k:
+          type: integer
+          minimum: 1
+          description: Сколько задач вернуть самое большее. По умолчанию из конфигурации сервиса.
+          example: 10
+
+    TaskSearchResponse:
+      type: object
+      required: [degraded, tasks]
+      properties:
+        query_id:
+          type: integer
+          description: Идентификатор записанного вопроса, по нему отправляется оценка.
+          example: 42
+        degraded:
+          type: boolean
+          description: Поиск не выполнен, список пустой.
+        reason:
+          type: string
+          enum: [embedder unavailable]
+        tasks:
+          type: array
+          description: Задачи в порядке сходства. Пустой массив — ничего похожего не нашлось.
+          items:
+            $ref: '#/components/schemas/TaskResponse'
+
+    TaskResponse:
+      type: object
+      required: [task_id, title, summary, url, status, keywords, created_at, score]
+      properties:
+        task_id:
+          type: integer
+          description: Номер задачи в Планфиксе.
+          example: 23573
+        title:
+          type: string
+          description: Заголовок из пересказа, а не исходный заголовок задачи.
+        summary:
+          type: string
+          description: Пересказ задачи, подготовленный локальной моделью.
+        url:
+          type: string
+          description: Ссылка на задачу в Планфиксе. Права на саму задачу проверяет Планфикс.
+        status:
+          type: string
+          example: выполнена
+        keywords:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+        last_activity_at:
+          type: string
+          format: date-time
+          description: Последняя активность в задаче. Отсутствует, если неизвестна.
+        score:
+          type: number
+          description: Косинусное сходство вопроса и пересказа, от -1 до 1.
+          example: 0.62
 
     AnswerRequest:
       type: object

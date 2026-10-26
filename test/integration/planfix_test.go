@@ -32,3 +32,38 @@ func (s *Suite) TestRuntimeRoleCannotSavePlanfixTask() {
 		s.Contains(err.Error(), "permission denied")
 	})
 }
+
+func (s *Suite) TestRuntimeRoleSearchesPlanfixTasks() {
+	vector := make([]float32, 1024)
+	vector[0] = 1
+
+	tests := []struct {
+		name     string
+		limit    int
+		minScore float64
+	}{
+		{name: "no threshold keeps the limit", limit: 3, minScore: -1},
+		{name: "impossible threshold returns nothing", limit: 3, minScore: 1},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			found, err := s.repo.SearchPlanfixTasks(context.Background(), domain.PlanfixSearchParams{
+				Vector:   vector,
+				Limit:    tt.limit,
+				MinScore: tt.minScore,
+			})
+			s.Require().NoError(err)
+			s.LessOrEqual(len(found), tt.limit)
+
+			for i, hit := range found {
+				s.GreaterOrEqual(hit.Score, tt.minScore)
+				s.NotEmpty(hit.Task.URL)
+
+				if i > 0 {
+					s.LessOrEqual(hit.Score, found[i-1].Score)
+				}
+			}
+		})
+	}
+}

@@ -56,6 +56,8 @@ type Search struct {
 	Rewrite         bool    `default:"false" envconfig:"SEARCH_REWRITE"`
 	RewriteVariants int     `default:"3"     envconfig:"SEARCH_REWRITE_VARIANTS"`
 	RewriteWeight   float64 `default:"0.5"   envconfig:"SEARCH_REWRITE_WEIGHT"`
+	TasksTopK       int     `default:"10"    envconfig:"SEARCH_TASKS_TOP_K"`
+	TasksMinScore   float64 `default:"0.45"  envconfig:"SEARCH_TASKS_MIN_SCORE"`
 }
 
 type LLM struct {
@@ -124,6 +126,14 @@ func (c Config) Validate() error {
 
 	if c.Search.CandidateLimit < c.Search.TopK {
 		return errors.New("search candidate limit must not be less than top k")
+	}
+
+	if c.Search.TasksTopK <= 0 || c.Search.TasksTopK > c.Search.CandidateLimit {
+		return errors.New("search tasks top k must be positive and not above the candidate limit")
+	}
+
+	if c.Search.TasksMinScore < -1 || c.Search.TasksMinScore > 1 {
+		return errors.New("search tasks min score must be between -1 and 1")
 	}
 
 	if c.LLM.Enabled && c.LLM.Model == "" {

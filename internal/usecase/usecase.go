@@ -27,6 +27,7 @@ type Postgres interface {
 	PlanfixChunkHashes(ctx context.Context, taskIDs []int, model string) (map[int]string, error)
 	SavePlanfixTask(ctx context.Context, task domain.PlanfixTask) error
 	SavePlanfixChunk(ctx context.Context, chunk domain.PlanfixChunk) error
+	SearchPlanfixTasks(ctx context.Context, params domain.PlanfixSearchParams) ([]domain.ScoredPlanfixTask, error)
 	InTransaction(ctx context.Context, fn func(ctx context.Context) error) error
 }
 

@@ -313,16 +313,25 @@ docker run --rm -e POSTGRES_HOST=... medialog-rag:latest "создание та�
 ## Задачи Планфикса
 
 Второй источник данных — пересказы задач Планфикса — лежит в отдельной схеме
-`planfix`. Поиск и API её пока не читают. Загрузка — локально, при запущенном сайдкаре:
+`planfix`. Загрузка — локально, при запущенном сайдкаре:
 
 ```bash
-make planfix-load file=summaries.jsonl
+make planfix-load file=$HOME/planfix-data/summaries.jsonl
 ```
 
 Файл — JSONL, по строке на задачу, с готовым `embed_text`. Векторы считаются только
 для новых и изменившихся текстов, повторный запуск того же файла ничего не пересчитывает.
 Подозрительные пересказы загрузчик печатает предупреждениями. Формат, решения
 и ограничения — в CLAUDE.md, перенос на сервер — в [deploy/README.md](deploy/README.md).
+
+Ищутся задачи отдельной ручкой — список со ссылками в Планфикс, без ответа модели:
+
+```bash
+curl -s -b cookies.txt -H 'Content-Type: application/json' \
+  -d '{"query":"пациенту не приходит смс с кодом"}' localhost:8080/api/v1/tasks/search
+```
+
+Сколько задач вернуть и с какого сходства — `SEARCH_TASKS_TOP_K` и `SEARCH_TASKS_MIN_SCORE`.
 
 ## Разработка
 

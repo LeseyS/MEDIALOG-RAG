@@ -39,6 +39,7 @@ func Router(r *chi.Mux, uc *usecase.UseCase, cfg config.Config, m *metrics.HTTPS
 				r.Get("/auth/me", handlers.Me)
 				r.Post("/search", handlers.SearchSections)
 				r.Post("/answer", handlers.Answer)
+				r.Post("/tasks/search", handlers.SearchTasks)
 				r.Post("/feedback", handlers.Feedback)
 				r.Get("/images/{id}", handlers.ImageByID)
 				r.Get("/help/*", handlers.HelpPage)

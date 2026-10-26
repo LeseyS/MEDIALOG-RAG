@@ -49,7 +49,7 @@ help:
 	@echo "  make test-seed        залить фикстуру в базу medialog_test"
 	@echo "  make test-fixture-run прогнать сюиту против фикстуры"
 	@echo "  make queries          вопросы сотрудников из БД для пополнения eval"
-	@echo "  make planfix-load file=summaries.jsonl  задачи Планфикса в схему planfix, векторы через сайдкар"
+	@echo "  make planfix-load file=$$HOME/planfix-data/summaries.jsonl  задачи Планфикса в схему planfix, векторы через сайдкар"
 	@echo "  make lint             golangci-lint"
 	@echo "  make tidy             go mod tidy"
 	@echo "  make check            fmt + vet + test + lint"
@@ -144,7 +144,7 @@ queries:
 		-c "select query from queries group by query order by count(*) desc, min(id) limit $(or $(limit),100)"
 
 planfix-load:
-	@test -n "$(file)" || { echo "укажите файл: make planfix-load file=summaries.jsonl"; exit 1; }
+	@test -n "$(file)" || { echo "укажите файл: make planfix-load file=$$HOME/planfix-data/summaries.jsonl"; exit 1; }
 	@POSTGRES_USER=medialog_prep POSTGRES_PASSWORD=$(POSTGRES_PREP_PASSWORD) go run ./planfix -file "$(file)"
 
 lint:

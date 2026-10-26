@@ -33,6 +33,17 @@ type PlanfixTask struct {
 	ProcessedAt    time.Time
 }
 
+type PlanfixSearchParams struct {
+	Vector   []float32
+	Limit    int
+	MinScore float64
+}
+
+type ScoredPlanfixTask struct {
+	Task  PlanfixTask
+	Score float64
+}
+
 type PlanfixChunk struct {
 	TaskID    int
 	Ordinal   int

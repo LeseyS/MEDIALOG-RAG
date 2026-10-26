@@ -113,6 +113,69 @@ func (p *Postgres) SavePlanfixChunk(ctx context.Context, chunk domain.PlanfixChu
 	return nil
 }
 
+func (p *Postgres) SearchPlanfixTasks(ctx context.Context, params domain.PlanfixSearchParams) ([]domain.ScoredPlanfixTask, error) {
+	rows, err := transaction.TryExtractTX(ctx).Query(ctx, searchPlanfixTasksSQL,
+		vectorLiteral(params.Vector),
+		params.Limit,
+		params.MinScore,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("search planfix tasks: %w", err)
+	}
+
+	defer rows.Close()
+
+	var found []domain.ScoredPlanfixTask
+
+	for rows.Next() {
+		var (
+			hit          domain.ScoredPlanfixTask
+			lastActivity *time.Time
+		)
+
+		err := rows.Scan(
+			&hit.Task.TaskID,
+			&hit.Task.URL,
+			&hit.Task.Title,
+			&hit.Task.Summary,
+			&hit.Task.Keywords,
+			&hit.Task.Status,
+			&hit.Task.CreatedAt,
+			&lastActivity,
+			&hit.Score,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("scan planfix task: %w", err)
+		}
+
+		if lastActivity != nil {
+			hit.Task.LastActivityAt = *lastActivity
+		}
+
+		found = append(found, hit)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate planfix tasks: %w", err)
+	}
+
+	return found, nil
+}
+
+const searchPlanfixTasksSQL = `with nearest as (
+    select task_id, min(embedding <=> $1::vector) as distance
+    from planfix.task_chunks
+    where embedding is not null
+    group by task_id
+)
+select t.task_id, t.url, t.title, t.summary, t.keywords, t.status,
+       t.created_at, t.last_activity_at, 1 - n.distance as score
+from nearest n
+join planfix.tasks t using (task_id)
+where 1 - n.distance >= $3
+order by n.distance, t.task_id
+limit $2`
+
 func (p *Postgres) InTransaction(ctx context.Context, fn func(ctx context.Context) error) error {
 	if _, inside := transaction.TryExtractTX(ctx).(*transaction.Transaction); inside {
 		return fn(ctx)
