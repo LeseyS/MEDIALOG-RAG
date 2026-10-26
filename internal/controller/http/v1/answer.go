@@ -50,7 +50,7 @@ func (h *Handlers) Answer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.logAnswer(request.Query, answer, time.Since(started))
+	h.logAnswer(answer, time.Since(started))
 
 	queryID := h.storeQuery(r, dto.QueryLogIn{
 		Kind:             domain.QueryKindAnswer,
@@ -80,13 +80,8 @@ func (h *Handlers) storedAnswer(answer string) string {
 	return answer
 }
 
-func (h *Handlers) logAnswer(query string, answer dto.AnswerOut, took time.Duration) {
-	if !h.search.LogQueries {
-		return
-	}
-
+func (h *Handlers) logAnswer(answer dto.AnswerOut, took time.Duration) {
 	event := log.Info().
-		Str("query", query).
 		Int("sections", len(answer.Sections)).
 		Bool("degraded", answer.Degraded).
 		Dur("took", took)

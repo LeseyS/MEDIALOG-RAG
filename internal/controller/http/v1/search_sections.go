@@ -46,7 +46,7 @@ func (h *Handlers) SearchSections(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.logQuery(request.Query, sections, time.Since(started))
+	h.logQuery(sections, time.Since(started))
 
 	queryID := h.storeQuery(r, dto.QueryLogIn{
 		Kind:     domain.QueryKindSearch,
@@ -84,13 +84,8 @@ func (h *Handlers) storeQuery(r *http.Request, entry dto.QueryLogIn, sections []
 	return h.useCase.RecordQuery(r.Context(), entry)
 }
 
-func (h *Handlers) logQuery(query string, sections []dto.SearchSectionsOut, took time.Duration) {
-	if !h.search.LogQueries {
-		return
-	}
-
+func (h *Handlers) logQuery(sections []dto.SearchSectionsOut, took time.Duration) {
 	event := log.Info().
-		Str("query", query).
 		Int("sections", len(sections)).
 		Dur("took", took)
 

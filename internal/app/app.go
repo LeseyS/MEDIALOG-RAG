@@ -8,6 +8,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/rs/zerolog/log"
 
 	"github.com/LeseyS/MEDIALOG-RAG/config"
@@ -19,6 +20,8 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/httpserver"
+	"github.com/LeseyS/MEDIALOG-RAG/pkg/logger"
+	"github.com/LeseyS/MEDIALOG-RAG/pkg/metrics"
 	pgpool "github.com/LeseyS/MEDIALOG-RAG/pkg/postgres"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/router"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/transaction"
@@ -29,6 +32,13 @@ func Run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("config.New: %w", err)
 	}
+
+	stopLogger, err := logger.Init(ctx, cfg.Logger)
+	if err != nil {
+		return fmt.Errorf("logger.Init: %w", err)
+	}
+
+	defer stopLogger()
 
 	pgPool, err := pgpool.New(ctx, cfg.Postgres)
 	if err != nil {
@@ -55,7 +65,8 @@ func Run(ctx context.Context) error {
 	}
 
 	mux := router.New()
-	controller.Router(mux, uc, cfg)
+	mux.Handle("/metrics", promhttp.Handler())
+	controller.Router(mux, uc, cfg, metrics.NewHTTPServer())
 
 	server, err := httpserver.New(ctx, mux, cfg.HTTPServer)
 	if err != nil {
