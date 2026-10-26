@@ -15,7 +15,7 @@ MIGRATE = docker compose run --rm migrate -path=/migrations -database=$(COMPOSE_
 
 .PHONY: help env up down clean logs ps psql psql-rt psql-prep \
         migrate-up migrate-down migrate-version migrate-force migrate-create \
-        build image run fmt vet test test-integration test-fixture test-seed test-fixture-run eval queries planfix-load lint tidy check
+        build image run fmt vet test test-integration test-fixture test-seed test-fixture-run eval queries planfix-load lint tidy check release
 
 help:
 	@echo "Окружение"
@@ -53,6 +53,7 @@ help:
 	@echo "  make lint             golangci-lint"
 	@echo "  make tidy             go mod tidy"
 	@echo "  make check            fmt + vet + test + lint"
+	@echo "  make release v=1.2.3  тег v1.2.3 с актуального main: образ, релиз на GitHub, деплой"
 
 env:
 	@test -f .env && echo ".env уже существует, ничего не делаю" || { cp .env.example .env; echo ".env создан из .env.example"; }
@@ -159,3 +160,7 @@ check:
 	go vet ./...
 	go test ./...
 	@command -v golangci-lint >/dev/null && golangci-lint run || echo "golangci-lint не установлен, пропущен"
+
+release:
+	@test -n "$(v)" || { echo "укажите версию: make release v=1.2.3"; exit 1; }
+	./scripts/release.sh "$(v)"
