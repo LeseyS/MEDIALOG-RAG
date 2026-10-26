@@ -3,6 +3,7 @@ package usecase_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,15 +14,14 @@ import (
 
 var answerSettings = dto.AnswerSettingsIn{
 	Search:       searchSettings,
-	MaxSections:  3,
 	ContextChars: 6000,
 	LLMEnabled:   true,
 }
 
 func fakeWithSections() *fakePostgres {
 	return fakeWithHits(
-		domain.ScoredKey{Key: "passwords", Score: 0.03279},
-		domain.ScoredKey{Key: "actionlog", Score: 0.01613},
+		domain.SectionHit{Key: "passwords", Score: 0.03279},
+		domain.SectionHit{Key: "actionlog", Score: 0.01613},
 	)
 }
 
@@ -75,28 +75,26 @@ func TestAnswerAsksTheModelWithFoundSections(t *testing.T) {
 	}
 }
 
-func TestAnswerKeepsSearchOrderAndLimitsSections(t *testing.T) {
+func TestAnswerKeepsSearchOrder(t *testing.T) {
 	fake := fakeWithHits(
-		domain.ScoredKey{Key: "access", Score: 0.03279},
-		domain.ScoredKey{Key: "passwords", Score: 0.01613},
-		domain.ScoredKey{Key: "actionlog", Score: 0.01471},
+		domain.SectionHit{Key: "access", Score: 0.03279},
+		domain.SectionHit{Key: "passwords", Score: 0.01613},
+		domain.SectionHit{Key: "actionlog", Score: 0.01471},
 	)
 
-	settings := answerSettings
-	settings.MaxSections = 2
-
 	got, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, &fakeLLM{}, &fakePasswords{}).
-		Answer(context.Background(), "права доступа", settings)
+		Answer(context.Background(), "права доступа", answerSettings)
 	if err != nil {
 		t.Fatalf("want no error, got %v", err)
 	}
 
-	if len(got.Sections) != 2 {
-		t.Fatalf("sections = %d, want 2", len(got.Sections))
+	keys := make([]string, 0, len(got.Sections))
+	for _, section := range got.Sections {
+		keys = append(keys, section.Key)
 	}
 
-	if got.Sections[0].Key != "access" || got.Sections[1].Key != "passwords" {
-		t.Errorf("sections = %q, %q", got.Sections[0].Key, got.Sections[1].Key)
+	if !slices.Equal(keys, []string{"access", "passwords", "actionlog"}) {
+		t.Errorf("sections = %q, want the search order", keys)
 	}
 }
 
@@ -166,7 +164,7 @@ func TestAnswerDegradesInsteadOfFailing(t *testing.T) {
 }
 
 func TestAnswerWindowsLongSections(t *testing.T) {
-	fake := fakeWithHits(domain.ScoredKey{Key: "passwords", Score: 0.03279, ChunkOrdinal: 1})
+	fake := fakeWithHits(domain.SectionHit{Key: "passwords", Score: 0.03279, ChunkOrdinal: 1})
 	fake.sections["passwords"] = domain.Section{
 		ID:       7,
 		Key:      "passwords",
@@ -175,9 +173,9 @@ func TestAnswerWindowsLongSections(t *testing.T) {
 	}
 	fake.chunks = map[int][]domain.Chunk{
 		7: {
-			{ID: 1, SectionID: 7, Ordinal: 0, Text: "первый чанк"},
-			{ID: 2, SectionID: 7, Ordinal: 1, Text: "второй чанк про пароли"},
-			{ID: 3, SectionID: 7, Ordinal: 2, Text: "третий чанк"},
+			{SectionID: 7, Ordinal: 0, Text: "первый чанк"},
+			{SectionID: 7, Ordinal: 1, Text: "второй чанк про пароли"},
+			{SectionID: 7, Ordinal: 2, Text: "третий чанк"},
 		},
 	}
 
@@ -213,7 +211,7 @@ func TestAnswerPropagatesSearchErrors(t *testing.T) {
 }
 
 func TestAnswerMarksFiguresInTheContext(t *testing.T) {
-	fake := fakeWithHits(domain.ScoredKey{Key: "actionlog", Score: 0.01639})
+	fake := fakeWithHits(domain.SectionHit{Key: "actionlog", Score: 0.01639})
 	fake.sections["actionlog"] = domain.Section{
 		ID:    2,
 		Key:   "actionlog",

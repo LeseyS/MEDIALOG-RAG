@@ -20,15 +20,15 @@ func (uc *UseCase) SearchTasks(ctx context.Context, query string, settings dto.T
 		return dto.TaskSearchOut{}, domain.ErrInvalidSearchSettings
 	}
 
-	vector, err := uc.embedder.EmbedQuery(ctx, query)
+	vectors, err := uc.embedder.Embed(ctx, []string{query})
 	if err != nil {
 		log.Warn().Err(err).Msg("usecase: embedder unavailable, tasks cannot be searched")
 
 		return dto.TaskSearchOut{Degraded: true, Reason: domain.ErrEmbedderUnavailable.Error()}, nil
 	}
 
-	found, err := uc.postgres.SearchPlanfixTasks(ctx, domain.PlanfixSearchParams{
-		Vector:   vector,
+	hits, err := uc.postgres.SearchPlanfixTasks(ctx, domain.TaskSearchParams{
+		Vector:   vectors[0],
 		Limit:    settings.TopK,
 		MinScore: settings.MinScore,
 	})
@@ -36,9 +36,9 @@ func (uc *UseCase) SearchTasks(ctx context.Context, query string, settings dto.T
 		return dto.TaskSearchOut{}, fmt.Errorf("postgres.SearchPlanfixTasks: %w", err)
 	}
 
-	out := dto.TaskSearchOut{Tasks: make([]dto.TaskHitOut, 0, len(found))}
+	out := dto.TaskSearchOut{Tasks: make([]dto.TaskHitOut, 0, len(hits))}
 
-	for _, hit := range found {
+	for _, hit := range hits {
 		out.Tasks = append(out.Tasks, dto.TaskHitOut{
 			TaskID:         hit.Task.TaskID,
 			URL:            hit.Task.URL,

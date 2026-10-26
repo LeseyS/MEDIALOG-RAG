@@ -7,15 +7,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/LeseyS/MEDIALOG-RAG/config"
-	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/embedder"
-	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/openrouter"
-	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/password"
-	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/postgres"
+	"github.com/LeseyS/MEDIALOG-RAG/internal/app"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
-	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
-	pgpool "github.com/LeseyS/MEDIALOG-RAG/pkg/postgres"
-	"github.com/LeseyS/MEDIALOG-RAG/pkg/transaction"
 )
 
 func main() {
@@ -39,23 +32,14 @@ func run(ctx context.Context) error {
 		return err
 	}
 
-	cfg, err := config.New()
+	a, err := app.New(ctx)
 	if err != nil {
-		return fmt.Errorf("config.New: %w", err)
+		return fmt.Errorf("app.New: %w", err)
 	}
 
-	pool, err := pgpool.New(ctx, cfg.Postgres)
-	if err != nil {
-		return fmt.Errorf("postgres.New: %w", err)
-	}
+	defer a.Close()
 
-	defer pool.Close()
-
-	transaction.Init(pool)
-
-	useCase := usecase.New(postgres.New(), embedder.New(cfg.Embedder), openrouter.New(cfg.LLM), password.New(cfg.Auth.BcryptCost))
-
-	out, err := useCase.LoadPlanfixTasks(ctx, tasks, dto.PlanfixLoadSettingsIn{BatchSize: *batchSize})
+	out, err := a.UseCase.LoadPlanfixTasks(ctx, tasks, dto.PlanfixLoadSettingsIn{BatchSize: *batchSize})
 	if err != nil {
 		return fmt.Errorf("usecase.LoadPlanfixTasks: %w", err)
 	}

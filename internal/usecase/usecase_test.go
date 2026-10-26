@@ -16,7 +16,6 @@ type fakePostgres struct {
 	sectionsErr  error
 	imagesErr    error
 	requestedIDs [][]int
-	requestedKey []string
 	pingErr      error
 	saved        []domain.QueryLog
 	saveErr      error
@@ -29,9 +28,9 @@ type fakePostgres struct {
 	sessionErr   error
 	chunks       map[int][]domain.Chunk
 	chunksErr    error
-	scored       []domain.ScoredKey
+	scored       []domain.SectionHit
 	searchErr    error
-	searchParams []domain.SearchParams
+	searchParams []domain.SectionSearchParams
 	planfix      fakePlanfix
 	owners       map[int]int
 	ownersErr    error
@@ -48,9 +47,9 @@ type fakePlanfix struct {
 	transactions int
 	inside       bool
 	outsideSaves int
-	found        []domain.ScoredPlanfixTask
+	found        []domain.TaskHit
 	searchErr    error
-	searchParams []domain.PlanfixSearchParams
+	searchParams []domain.TaskSearchParams
 }
 
 type fakeLLM struct {
@@ -86,7 +85,7 @@ func (f *fakeEmbedder) Health(_ context.Context) (domain.EmbedderInfo, error) {
 	return f.info, f.healthErr
 }
 
-func (f *fakeEmbedder) EmbedQueries(_ context.Context, texts []string) ([][]float32, error) {
+func (f *fakeEmbedder) Embed(_ context.Context, texts []string) ([][]float32, error) {
 	f.texts = append(f.texts, texts...)
 	f.batches = append(f.batches, len(texts))
 
@@ -100,27 +99,6 @@ func (f *fakeEmbedder) EmbedQueries(_ context.Context, texts []string) ([][]floa
 	}
 
 	return out, nil
-}
-
-func (f *fakeEmbedder) EmbedQuery(_ context.Context, text string) ([]float32, error) {
-	f.texts = append(f.texts, text)
-
-	return f.vector, f.err
-}
-
-func (f *fakePostgres) SectionByKey(_ context.Context, key string) (domain.Section, error) {
-	f.requestedKey = append(f.requestedKey, key)
-
-	if f.sectionsErr != nil {
-		return domain.Section{}, f.sectionsErr
-	}
-
-	section, ok := f.sections[key]
-	if !ok {
-		return domain.Section{}, domain.ErrNotFound
-	}
-
-	return section, nil
 }
 
 func (f *fakePostgres) SectionsByKeys(_ context.Context, keys []string) ([]domain.Section, error) {
@@ -299,7 +277,7 @@ func (f *fakePostgres) SetUserDisabled(_ context.Context, email string, disabled
 	return user.ID, nil
 }
 
-func (f *fakePostgres) Users(_ context.Context) ([]domain.User, error) {
+func (f *fakePostgres) ListUsers(_ context.Context) ([]domain.User, error) {
 	if f.userErr != nil {
 		return nil, f.userErr
 	}
@@ -332,7 +310,7 @@ func (f *fakePostgres) ImageByID(_ context.Context, id int) (domain.Image, error
 	return domain.Image{}, domain.ErrNotFound
 }
 
-func (f *fakePostgres) SearchSections(_ context.Context, params domain.SearchParams) ([]domain.ScoredKey, error) {
+func (f *fakePostgres) SearchSections(_ context.Context, params domain.SectionSearchParams) ([]domain.SectionHit, error) {
 	f.searchParams = append(f.searchParams, params)
 
 	if f.searchErr != nil {
@@ -362,7 +340,7 @@ func (f *fakePostgres) SavePlanfixChunk(_ context.Context, chunk domain.PlanfixC
 	return f.planfix.saveErr
 }
 
-func (f *fakePostgres) SearchPlanfixTasks(_ context.Context, params domain.PlanfixSearchParams) ([]domain.ScoredPlanfixTask, error) {
+func (f *fakePostgres) SearchPlanfixTasks(_ context.Context, params domain.TaskSearchParams) ([]domain.TaskHit, error) {
 	f.planfix.searchParams = append(f.planfix.searchParams, params)
 
 	if f.planfix.searchErr != nil {
@@ -396,17 +374,14 @@ func section(id int, key, title string) domain.Section {
 		Markdown:    "текст раздела " + key,
 		SourcePath:  key + ".htm",
 		ChmLink:     "ms-its:MEDIALOG.chm::/" + key + ".htm",
-		Version:     "V082025",
 	}
 }
 
-func image(id int, key string, ordinal int) domain.Image {
+func image(id int, key string) domain.Image {
 	return domain.Image{
-		ID:         id,
-		ImageKey:   key,
-		StoredPath: "images/" + key,
-		Caption:    "подпись " + key,
-		Ordinal:    ordinal,
+		ID:       id,
+		ImageKey: key,
+		Caption:  "подпись " + key,
 	}
 }
 
@@ -450,8 +425,8 @@ func newFake() *fakePostgres {
 			"access":    section(136, "access", "Разграничение доступа"),
 		},
 		images: map[int][]domain.Image{
-			2:   {image(1, "log_01.png", 0), image(2, "log_02.png", 1)},
-			136: {image(3, "access_01.png", 0)},
+			2:   {image(1, "log_01.png"), image(2, "log_02.png")},
+			136: {image(3, "access_01.png")},
 		},
 	}
 }

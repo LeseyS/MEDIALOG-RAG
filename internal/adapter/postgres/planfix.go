@@ -9,6 +9,20 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/transaction"
 )
 
+const searchPlanfixTasksSQL = `with nearest as (
+    select task_id, min(embedding <=> $1::vector) as distance
+    from planfix.task_chunks
+    where embedding is not null
+    group by task_id
+)
+select t.task_id, t.url, t.title, t.summary, t.keywords, t.status,
+       t.created_at, t.last_activity_at, 1 - n.distance as score
+from nearest n
+join planfix.tasks t using (task_id)
+where 1 - n.distance >= $3
+order by n.distance, t.task_id
+limit $2`
+
 func (p *Postgres) PlanfixChunkHashes(ctx context.Context, taskIDs []int, model string) (map[int]string, error) {
 	sql := `select task_id, text_hash
 		from planfix.task_chunks
@@ -113,7 +127,7 @@ func (p *Postgres) SavePlanfixChunk(ctx context.Context, chunk domain.PlanfixChu
 	return nil
 }
 
-func (p *Postgres) SearchPlanfixTasks(ctx context.Context, params domain.PlanfixSearchParams) ([]domain.ScoredPlanfixTask, error) {
+func (p *Postgres) SearchPlanfixTasks(ctx context.Context, params domain.TaskSearchParams) ([]domain.TaskHit, error) {
 	rows, err := transaction.TryExtractTX(ctx).Query(ctx, searchPlanfixTasksSQL,
 		vectorLiteral(params.Vector),
 		params.Limit,
@@ -125,11 +139,11 @@ func (p *Postgres) SearchPlanfixTasks(ctx context.Context, params domain.Planfix
 
 	defer rows.Close()
 
-	var found []domain.ScoredPlanfixTask
+	var hits []domain.TaskHit
 
 	for rows.Next() {
 		var (
-			hit          domain.ScoredPlanfixTask
+			hit          domain.TaskHit
 			lastActivity *time.Time
 		)
 
@@ -152,54 +166,12 @@ func (p *Postgres) SearchPlanfixTasks(ctx context.Context, params domain.Planfix
 			hit.Task.LastActivityAt = *lastActivity
 		}
 
-		found = append(found, hit)
+		hits = append(hits, hit)
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterate planfix tasks: %w", err)
 	}
 
-	return found, nil
-}
-
-const searchPlanfixTasksSQL = `with nearest as (
-    select task_id, min(embedding <=> $1::vector) as distance
-    from planfix.task_chunks
-    where embedding is not null
-    group by task_id
-)
-select t.task_id, t.url, t.title, t.summary, t.keywords, t.status,
-       t.created_at, t.last_activity_at, 1 - n.distance as score
-from nearest n
-join planfix.tasks t using (task_id)
-where 1 - n.distance >= $3
-order by n.distance, t.task_id
-limit $2`
-
-func (p *Postgres) InTransaction(ctx context.Context, fn func(ctx context.Context) error) error {
-	if _, inside := transaction.TryExtractTX(ctx).(*transaction.Transaction); inside {
-		return fn(ctx)
-	}
-
-	if err := transaction.Wrap(ctx, fn); err != nil {
-		return fmt.Errorf("transaction: %w", err)
-	}
-
-	return nil
-}
-
-func nonNil[T any](values []T) []T {
-	if values == nil {
-		return []T{}
-	}
-
-	return values
-}
-
-func nullableTime(value time.Time) any {
-	if value.IsZero() {
-		return nil
-	}
-
-	return value
+	return hits, nil
 }

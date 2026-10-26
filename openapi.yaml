@@ -212,7 +212,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
                 failed:
-                  value: {error: "search failed"}
+                  value: {error: "internal error"}
 
   /api/v1/tasks/search:
     post:
@@ -271,7 +271,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
                 failed:
-                  value: {error: "search failed"}
+                  value: {error: "internal error"}
 
   /api/v1/answer:
     post:
@@ -362,7 +362,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
                 missing:
-                  value: {error: "query not found"}
+                  value: {error: "not found"}
         "500":
           description: База недоступна
           content:
@@ -424,7 +424,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
                 missing:
-                  value: {error: "image not found"}
+                  value: {error: "not found"}
         "500":
           description: База недоступна
           content:

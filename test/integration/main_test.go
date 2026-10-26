@@ -69,11 +69,7 @@ func (s *Suite) SetupTest() {
 
 type offlineEmbedder struct{}
 
-func (offlineEmbedder) EmbedQuery(context.Context, string) ([]float32, error) {
-	return nil, domain.ErrEmbedderUnavailable
-}
-
-func (offlineEmbedder) EmbedQueries(context.Context, []string) ([][]float32, error) {
+func (offlineEmbedder) Embed(context.Context, []string) ([][]float32, error) {
 	return nil, domain.ErrEmbedderUnavailable
 }
 

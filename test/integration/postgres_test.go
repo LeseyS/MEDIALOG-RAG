@@ -18,10 +18,10 @@ const (
 	keyMissing   = "no-such-section"
 )
 
-func (s *Suite) TestSectionByKeyIsFullyPopulated() {
-	section, err := s.repo.SectionByKey(ctx, keyPasswords)
-	s.NoError(err)
+func (s *Suite) TestSectionsByKeysFillsEveryField() {
+	section := s.section(keyPasswords)
 
+	s.Positive(section.ID)
 	s.Equal(keyPasswords, section.Key)
 	s.Equal("Настройка правил учета паролей пользователей", section.Title)
 	s.Len(section.Breadcrumbs, 4)
@@ -30,110 +30,62 @@ func (s *Suite) TestSectionByKeyIsFullyPopulated() {
 	s.NotEmpty(section.Markdown)
 	s.Equal(keyPasswords+".htm", section.SourcePath)
 	s.Equal("ms-its:MEDIALOG.chm::/"+keyPasswords+".htm", section.ChmLink)
-	s.NotEmpty(section.Version)
-	s.Positive(section.ID)
 }
 
-func (s *Suite) TestMissingSectionReturnsErrNotFound() {
-	_, err := s.repo.SectionByKey(ctx, keyMissing)
-
-	s.ErrorIs(err, domain.ErrNotFound)
-	s.Contains(err.Error(), keyMissing)
-}
-
-func (s *Suite) TestSingleAndBatchReadsAgree() {
-	single, err := s.repo.SectionByKey(ctx, keyActionLog)
+func (s *Suite) TestSectionsByKeysSkipsUnknownKeys() {
+	sections, err := s.repo.SectionsByKeys(ctx, []string{keyActionLog, keyMissing})
 	s.NoError(err)
-
-	batch, err := s.repo.SectionsByKeys(ctx, []string{keyActionLog})
-	s.NoError(err)
-	s.Len(batch, 1)
-
-	s.Equal(single, batch[0])
-}
-
-func (s *Suite) TestSectionOrderFollowsRequestedKeys() {
-	cases := [][]string{
-		{keyActionLog, keyPasswords, keyAccess},
-		{keyAccess, keyPasswords, keyActionLog},
-		{keyPasswords, keyAccess, keyActionLog},
-	}
-
-	for _, keys := range cases {
-		sections, err := s.useCase.SectionsByKeys(ctx, keys)
-		s.NoError(err)
-		s.Len(sections, len(keys))
-
-		for i, key := range keys {
-			s.Equal(key, sections[i].Key)
-		}
-	}
-}
-
-func (s *Suite) TestUnknownKeyIsSkippedWithoutShifting() {
-	sections, err := s.useCase.SectionsByKeys(ctx, []string{keyActionLog, keyMissing, keyAccess})
-
-	s.NoError(err)
-	s.Len(sections, 2)
+	s.Len(sections, 1)
 	s.Equal(keyActionLog, sections[0].Key)
-	s.Equal(keyAccess, sections[1].Key)
-}
 
-func (s *Suite) TestEmptyKeyList() {
-	sections, err := s.useCase.SectionsByKeys(ctx, nil)
-
+	sections, err = s.repo.SectionsByKeys(ctx, nil)
 	s.NoError(err)
 	s.Empty(sections)
 }
 
-func (s *Suite) TestImagesBelongToTheirOwnSection() {
-	keys := []string{keyRoles, keyPasswords, keyActionLog}
-
-	sections, err := s.useCase.SectionsByKeys(ctx, keys)
-	s.NoError(err)
-	s.Len(sections, len(keys))
-
-	byKey := make(map[string][]domain.Image, len(sections))
-	for _, section := range sections {
-		byKey[section.Key] = section.Images
-	}
-
-	for key, images := range byKey {
-		expected, err := s.repo.ImagesBySectionIDs(ctx, []int{s.sectionID(key)})
-		s.NoError(err)
-		s.Equal(expected[s.sectionID(key)], images, "section %s", key)
-	}
-
-	s.NotEmpty(byKey[keyRoles], "section with illustrations must have images")
-	s.Empty(byKey[keyPasswords], "section without illustrations must have none")
-}
-
-func (s *Suite) TestImagesAreOrderedByOrdinal() {
-	images, err := s.repo.ImagesBySectionIDs(ctx, []int{s.sectionID(keyRoles)})
-	s.NoError(err)
-
-	list := images[s.sectionID(keyRoles)]
-	s.Greater(len(list), 1, "fixture must have several images")
-
-	for i := 1; i < len(list); i++ {
-		s.Less(list[i-1].Ordinal, list[i].Ordinal)
-	}
-
-	for _, image := range list {
-		s.NotEmpty(image.ImageKey)
-		s.NotEmpty(image.StoredPath)
-	}
-}
-
-func (s *Suite) TestImagesForManySectionsInOneQuery() {
-	ids := []int{s.sectionID(keyRoles), s.sectionID(keyActionLog), s.sectionID(keyPasswords)}
+func (s *Suite) TestImagesForManySectionsMatchSingleReads() {
+	ids := []int{s.section(keyRoles).ID, s.section(keyPasswords).ID, s.section(keyActionLog).ID}
 
 	grouped, err := s.repo.ImagesBySectionIDs(ctx, ids)
 	s.NoError(err)
 
-	for sectionID := range grouped {
-		s.Contains(ids, sectionID)
+	for _, id := range ids {
+		single, err := s.repo.ImagesBySectionIDs(ctx, []int{id})
+		s.NoError(err)
+		s.Equal(single[id], grouped[id], "section %d", id)
 	}
+
+	s.NotEmpty(grouped[ids[0]], "section with illustrations must have images")
+	s.Empty(grouped[ids[1]], "section without illustrations must have none")
+}
+
+func (s *Suite) TestImagesAreOrderedByOrdinal() {
+	id := s.section(keyRoles).ID
+
+	images, err := s.repo.ImagesBySectionIDs(ctx, []int{id})
+	s.NoError(err)
+	s.Greater(len(images[id]), 1, "fixture must have several images")
+
+	rows, err := transaction.TryExtractTX(ctx).Query(ctx, `select id from images where section_id = $1 order by ordinal`, id)
+	s.NoError(err)
+
+	var want []int
+
+	for rows.Next() {
+		var imageID int
+		s.NoError(rows.Scan(&imageID))
+		want = append(want, imageID)
+	}
+
+	s.NoError(rows.Err())
+
+	got := make([]int, 0, len(images[id]))
+	for _, image := range images[id] {
+		s.NotEmpty(image.ImageKey)
+		got = append(got, image.ID)
+	}
+
+	s.Equal(want, got)
 }
 
 func (s *Suite) TestEmptySectionIDList() {
@@ -154,15 +106,16 @@ func (s *Suite) TestRuntimeRoleCannotWrite() {
 	s.Contains(err.Error(), "permission denied")
 }
 
-func (s *Suite) sectionID(key string) int {
-	section, err := s.repo.SectionByKey(ctx, key)
+func (s *Suite) section(key string) domain.Section {
+	sections, err := s.repo.SectionsByKeys(ctx, []string{key})
 	s.NoError(err)
+	s.Len(sections, 1, "section %s must be in the fixture", key)
 
-	return section.ID
+	return sections[0]
 }
 
 func (s *Suite) TestImageByIDReturnsStoredImage() {
-	images, err := s.repo.ImagesBySectionIDs(ctx, []int{s.sectionID(keyPasswords)})
+	images, err := s.repo.ImagesBySectionIDs(ctx, []int{s.section(keyRoles).ID})
 	s.NoError(err)
 
 	for _, group := range images {
@@ -174,7 +127,6 @@ func (s *Suite) TestImageByIDReturnsStoredImage() {
 		s.NoError(err)
 		s.Equal(want, got)
 		s.NotEmpty(got.ImageKey)
-		s.NotEmpty(got.StoredPath)
 
 		return
 	}

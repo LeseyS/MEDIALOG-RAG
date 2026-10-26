@@ -92,7 +92,7 @@ func (uc *UseCase) Logout(ctx context.Context, token string) error {
 		return nil
 	}
 
-	if err := uc.postgres.DeleteSession(ctx, hashToken(token)); err != nil {
+	if err := uc.postgres.DeleteSession(ctx, sha256Hex(token)); err != nil {
 		return fmt.Errorf("postgres.DeleteSession: %w", err)
 	}
 
@@ -104,12 +104,8 @@ func (uc *UseCase) UserBySession(ctx context.Context, token string) (dto.UserOut
 		return dto.UserOut{}, domain.ErrUnauthorized
 	}
 
-	user, err := uc.postgres.UserBySession(ctx, hashToken(token))
+	user, err := uc.postgres.UserBySession(ctx, sha256Hex(token))
 	if err != nil {
-		if errors.Is(err, domain.ErrUnauthorized) {
-			return dto.UserOut{}, domain.ErrUnauthorized
-		}
-
 		return dto.UserOut{}, fmt.Errorf("postgres.UserBySession: %w", err)
 	}
 
@@ -126,12 +122,10 @@ func (uc *UseCase) startSession(ctx context.Context, user domain.User, ttl time.
 		return dto.SessionOut{}, err
 	}
 
-	expires := time.Now().Add(ttl)
-
 	session := domain.Session{
-		TokenHash: hashToken(token),
+		TokenHash: sha256Hex(token),
 		UserID:    user.ID,
-		ExpiresAt: expires,
+		ExpiresAt: time.Now().Add(ttl),
 	}
 
 	if err := uc.postgres.CreateSession(ctx, session); err != nil {
@@ -140,7 +134,7 @@ func (uc *UseCase) startSession(ctx context.Context, user domain.User, ttl time.
 
 	return dto.SessionOut{
 		Token:     token,
-		ExpiresAt: expires,
+		ExpiresAt: session.ExpiresAt,
 		User:      dto.UserOut{ID: user.ID, Email: user.Email},
 	}, nil
 }
@@ -167,8 +161,8 @@ func randomToken(size int) (string, error) {
 	return base64.RawURLEncoding.EncodeToString(raw), nil
 }
 
-func hashToken(token string) string {
-	sum := sha256.Sum256([]byte(token))
+func sha256Hex(text string) string {
+	sum := sha256.Sum256([]byte(text))
 
 	return hex.EncodeToString(sum[:])
 }

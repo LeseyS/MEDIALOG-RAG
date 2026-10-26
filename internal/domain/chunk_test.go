@@ -12,7 +12,6 @@ func chunks(sizes ...int) []domain.Chunk {
 
 	for i, size := range sizes {
 		out = append(out, domain.Chunk{
-			ID:        i + 1,
 			SectionID: 7,
 			Ordinal:   i,
 			Text:      strings.Repeat(string(rune('а'+i)), size),

@@ -37,7 +37,7 @@ func (s *Suite) chunkVector(key string) []float32 {
 	return vector
 }
 
-func scoredKeys(hits []domain.ScoredKey) []string {
+func scoredKeys(hits []domain.SectionHit) []string {
 	keys := make([]string, 0, len(hits))
 	for _, hit := range hits {
 		keys = append(keys, hit.Key)
@@ -47,7 +47,7 @@ func scoredKeys(hits []domain.ScoredKey) []string {
 }
 
 func (s *Suite) TestOwnVectorFindsItsOwnSectionFirst() {
-	hits, err := s.repo.SearchSections(ctx, domain.SearchParams{
+	hits, err := s.repo.SearchSections(ctx, domain.SectionSearchParams{
 		Vector:         s.chunkVector(keyPasswords),
 		CandidateLimit: candidateLimit,
 		TopK:           topK,
@@ -61,7 +61,7 @@ func (s *Suite) TestOwnVectorFindsItsOwnSectionFirst() {
 }
 
 func (s *Suite) TestFullTextSearchRunsWithoutVector() {
-	hits, err := s.repo.SearchSections(ctx, domain.SearchParams{
+	hits, err := s.repo.SearchSections(ctx, domain.SectionSearchParams{
 		Query:          "пароль пользователя",
 		CandidateLimit: candidateLimit,
 		TopK:           topK,
@@ -76,7 +76,7 @@ func (s *Suite) TestFullTextSearchRunsWithoutVector() {
 func (s *Suite) TestQueryTextIsIgnoredWhenVectorIsGiven() {
 	vector := s.chunkVector(keyPasswords)
 
-	withText, err := s.repo.SearchSections(ctx, domain.SearchParams{
+	withText, err := s.repo.SearchSections(ctx, domain.SectionSearchParams{
 		Vector:         vector,
 		Query:          "пароль пользователя",
 		CandidateLimit: candidateLimit,
@@ -85,7 +85,7 @@ func (s *Suite) TestQueryTextIsIgnoredWhenVectorIsGiven() {
 	})
 	s.NoError(err)
 
-	withoutText, err := s.repo.SearchSections(ctx, domain.SearchParams{
+	withoutText, err := s.repo.SearchSections(ctx, domain.SectionSearchParams{
 		Vector:         vector,
 		CandidateLimit: candidateLimit,
 		TopK:           topK,
@@ -99,7 +99,7 @@ func (s *Suite) TestQueryTextIsIgnoredWhenVectorIsGiven() {
 }
 
 func (s *Suite) TestResultsAreRankedAndUnique() {
-	hits, err := s.repo.SearchSections(ctx, domain.SearchParams{
+	hits, err := s.repo.SearchSections(ctx, domain.SectionSearchParams{
 		Vector:         s.chunkVector(keyActionLog),
 		Query:          "протоколирование действий пользователей",
 		CandidateLimit: candidateLimit,
@@ -125,7 +125,7 @@ func (s *Suite) TestResultsAreRankedAndUnique() {
 }
 
 func (s *Suite) TestRankingIsStableBetweenRuns() {
-	params := domain.SearchParams{
+	params := domain.SectionSearchParams{
 		Vector:         s.chunkVector(keyPasswords),
 		Query:          "пароль пользователя",
 		CandidateLimit: candidateLimit,
@@ -144,7 +144,7 @@ func (s *Suite) TestRankingIsStableBetweenRuns() {
 
 func (s *Suite) TestTopKLimitsTheResult() {
 	for _, want := range []int{1, 3, 10} {
-		hits, err := s.repo.SearchSections(ctx, domain.SearchParams{
+		hits, err := s.repo.SearchSections(ctx, domain.SectionSearchParams{
 			Query:          "пароль пользователя",
 			CandidateLimit: candidateLimit,
 			TopK:           want,
@@ -157,7 +157,7 @@ func (s *Suite) TestTopKLimitsTheResult() {
 }
 
 func (s *Suite) TestUnknownWordsReturnNothing() {
-	hits, err := s.repo.SearchSections(ctx, domain.SearchParams{
+	hits, err := s.repo.SearchSections(ctx, domain.SectionSearchParams{
 		Query:          "zzzq wwwq",
 		CandidateLimit: candidateLimit,
 		TopK:           topK,
@@ -199,7 +199,7 @@ func (s *Suite) TestSearchRejectsBadInput() {
 func (s *Suite) TestSearchReportsTheMatchedChunk() {
 	const longSection = "vts_templates_fields_mediafin_q"
 
-	hits, err := s.repo.SearchSections(ctx, domain.SearchParams{
+	hits, err := s.repo.SearchSections(ctx, domain.SectionSearchParams{
 		Vector:         s.chunkVector(longSection),
 		CandidateLimit: candidateLimit,
 		TopK:           topK,
@@ -210,8 +210,7 @@ func (s *Suite) TestSearchReportsTheMatchedChunk() {
 	s.Equal(longSection, hits[0].Key)
 	s.Zero(hits[0].ChunkOrdinal)
 
-	section, err := s.repo.SectionByKey(ctx, longSection)
-	s.NoError(err)
+	section := s.section(longSection)
 
 	chunks, err := s.repo.ChunksBySectionIDs(ctx, []int{section.ID})
 	s.NoError(err)
@@ -231,8 +230,8 @@ func (s *Suite) TestSearchReportsTheMatchedChunk() {
 }
 
 func (s *Suite) TestWindowMergesOverlappingChunksWithoutRepeats() {
-	section, err := s.repo.SectionByKey(ctx, keyPasswords)
-	s.NoError(err)
+	section := s.section(keyPasswords)
+	breadcrumbs := strings.Join(section.Breadcrumbs, " → ")
 
 	chunks, err := s.repo.ChunksBySectionIDs(ctx, []int{section.ID})
 	s.NoError(err)
@@ -248,10 +247,10 @@ func (s *Suite) TestWindowMergesOverlappingChunksWithoutRepeats() {
 		seen[paragraph] = true
 	}
 
-	s.Equal(1, strings.Count(window, section.BreadcrumbPath()),
+	s.Equal(1, strings.Count(window, breadcrumbs),
 		"the breadcrumb header of every chunk must be kept once")
 
 	s.Contains(window, "SYS_PASSWORD_HISTORY")
 	s.Contains(window, "SYS_PASSWORD_EXPIRY")
-	s.Less(len([]rune(window)), len([]rune(section.Markdown))+len([]rune(section.BreadcrumbPath()))+len(chunks[section.ID])*10)
+	s.Less(len([]rune(window)), len([]rune(section.Markdown))+len([]rune(breadcrumbs))+len(chunks[section.ID])*10)
 }

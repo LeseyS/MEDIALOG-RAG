@@ -9,17 +9,10 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/LeseyS/MEDIALOG-RAG/config"
-	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/embedder"
-	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/openrouter"
-	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/password"
-	"github.com/LeseyS/MEDIALOG-RAG/internal/adapter/postgres"
+	"github.com/LeseyS/MEDIALOG-RAG/internal/app"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/usecase"
-	"github.com/LeseyS/MEDIALOG-RAG/pkg/logger"
-	pgpool "github.com/LeseyS/MEDIALOG-RAG/pkg/postgres"
-	"github.com/LeseyS/MEDIALOG-RAG/pkg/transaction"
 )
 
 const usage = "usage: admin add|reset|disable|enable -email someone@clinic.ru, or admin list"
@@ -49,30 +42,14 @@ func run(ctx context.Context, args []string) error {
 		return errors.New(usage)
 	}
 
-	cfg, err := config.New()
+	a, err := app.New(ctx)
 	if err != nil {
-		return fmt.Errorf("config.New: %w", err)
+		return fmt.Errorf("app.New: %w", err)
 	}
 
-	stopLogger, err := logger.Init(ctx, cfg.Logger)
-	if err != nil {
-		return fmt.Errorf("logger.Init: %w", err)
-	}
+	defer a.Close()
 
-	defer stopLogger()
-
-	pool, err := pgpool.New(ctx, cfg.Postgres)
-	if err != nil {
-		return fmt.Errorf("postgres.New: %w", err)
-	}
-
-	defer pool.Close()
-
-	transaction.Init(pool)
-
-	uc := usecase.New(postgres.New(), embedder.New(cfg.Embedder), openrouter.New(cfg.LLM), password.New(cfg.Auth.BcryptCost))
-
-	err = execute(ctx, uc, command, *address)
+	err = execute(ctx, a.UseCase, command, *address)
 	if errors.Is(err, domain.ErrNotFound) {
 		return fmt.Errorf("no account for %s", *address)
 	}
@@ -107,9 +84,9 @@ func execute(ctx context.Context, uc *usecase.UseCase, command, email string) er
 
 		fmt.Printf("%s: %sd\n", email, command)
 	case "list":
-		users, err := uc.Users(ctx)
+		users, err := uc.ListUsers(ctx)
 		if err != nil {
-			return fmt.Errorf("usecase.Users: %w", err)
+			return fmt.Errorf("usecase.ListUsers: %w", err)
 		}
 
 		return printUsers(users)
@@ -120,7 +97,7 @@ func execute(ctx context.Context, uc *usecase.UseCase, command, email string) er
 	return nil
 }
 
-func printUsers(users []dto.UserListOut) error {
+func printUsers(users []dto.UserOut) error {
 	var rows strings.Builder
 
 	rows.WriteString("email\tstate\tcreated\n")

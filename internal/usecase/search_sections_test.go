@@ -14,7 +14,7 @@ import (
 
 var searchSettings = dto.SearchSettingsIn{CandidateLimit: 50, TopK: 5, RRFConstant: 60, MaxQueryChars: 2000}
 
-func fakeWithHits(hits ...domain.ScoredKey) *fakePostgres {
+func fakeWithHits(hits ...domain.SectionHit) *fakePostgres {
 	fake := newFake()
 	fake.scored = hits
 
@@ -24,12 +24,12 @@ func fakeWithHits(hits ...domain.ScoredKey) *fakePostgres {
 func TestSearchReturnsSectionsInRankedOrder(t *testing.T) {
 	tests := []struct {
 		name string
-		hits []domain.ScoredKey
+		hits []domain.SectionHit
 		want []string
 	}{
 		{
 			name: "ranked order is preserved",
-			hits: []domain.ScoredKey{
+			hits: []domain.SectionHit{
 				{Key: "access", Score: 0.03279},
 				{Key: "passwords", Score: 0.01613},
 				{Key: "actionlog", Score: 0.01471},
@@ -38,7 +38,7 @@ func TestSearchReturnsSectionsInRankedOrder(t *testing.T) {
 		},
 		{
 			name: "another ranking gives another order",
-			hits: []domain.ScoredKey{
+			hits: []domain.SectionHit{
 				{Key: "actionlog", Score: 0.03175},
 				{Key: "access", Score: 0.01639},
 			},
@@ -46,7 +46,7 @@ func TestSearchReturnsSectionsInRankedOrder(t *testing.T) {
 		},
 		{
 			name: "section missing from storage is skipped",
-			hits: []domain.ScoredKey{
+			hits: []domain.SectionHit{
 				{Key: "passwords", Score: 0.03279},
 				{Key: "no-such-key", Score: 0.02000},
 				{Key: "access", Score: 0.01613},
@@ -55,7 +55,7 @@ func TestSearchReturnsSectionsInRankedOrder(t *testing.T) {
 		},
 		{
 			name: "single hit",
-			hits: []domain.ScoredKey{{Key: "passwords", Score: 0.01639}},
+			hits: []domain.SectionHit{{Key: "passwords", Score: 0.01639}},
 			want: []string{"passwords"},
 		},
 	}
@@ -82,7 +82,7 @@ func TestSearchReturnsSectionsInRankedOrder(t *testing.T) {
 }
 
 func TestSearchKeepsScoreWithItsOwnSection(t *testing.T) {
-	hits := []domain.ScoredKey{
+	hits := []domain.SectionHit{
 		{Key: "access", Score: 0.03279},
 		{Key: "no-such-key", Score: 0.02000},
 		{Key: "passwords", Score: 0.01613},
@@ -107,7 +107,7 @@ func TestSearchKeepsScoreWithItsOwnSection(t *testing.T) {
 
 func TestSearchCarriesSectionPayload(t *testing.T) {
 	uc := usecase.New(
-		fakeWithHits(domain.ScoredKey{Key: "actionlog", Score: 0.01639}),
+		fakeWithHits(domain.SectionHit{Key: "actionlog", Score: 0.01639}),
 		&fakeEmbedder{vector: []float32{0.1, 0.2}},
 		&fakeLLM{},
 		&fakePasswords{},
@@ -143,7 +143,7 @@ func TestSearchCarriesSectionPayload(t *testing.T) {
 }
 
 func TestSearchSendsQueryAndSettingsToStorage(t *testing.T) {
-	fake := fakeWithHits(domain.ScoredKey{Key: "passwords", Score: 0.01639})
+	fake := fakeWithHits(domain.SectionHit{Key: "passwords", Score: 0.01639})
 	embedder := &fakeEmbedder{vector: []float32{0.5, -0.25, 0.125}}
 
 	uc := usecase.New(fake, embedder, &fakeLLM{}, &fakePasswords{})
@@ -184,7 +184,7 @@ func TestSearchSendsQueryAndSettingsToStorage(t *testing.T) {
 }
 
 func TestSearchFallsBackToFullTextWhenEmbedderFails(t *testing.T) {
-	fake := fakeWithHits(domain.ScoredKey{Key: "passwords", Score: 0.01639})
+	fake := fakeWithHits(domain.SectionHit{Key: "passwords", Score: 0.01639})
 
 	uc := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1, 0.2}, err: domain.ErrEmbedderUnavailable}, &fakeLLM{}, &fakePasswords{})
 
@@ -248,7 +248,7 @@ func TestSearchRejectsBadInput(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			fake := fakeWithHits(domain.ScoredKey{Key: "passwords", Score: 0.01639})
+			fake := fakeWithHits(domain.SectionHit{Key: "passwords", Score: 0.01639})
 			embedder := &fakeEmbedder{vector: []float32{0.1}}
 
 			_, err := usecase.New(fake, embedder, &fakeLLM{}, &fakePasswords{}).SearchSections(context.Background(), tt.query, tt.settings)
@@ -264,6 +264,41 @@ func TestSearchRejectsBadInput(t *testing.T) {
 				t.Errorf("embedder called %d times, want none", len(embedder.texts))
 			}
 		})
+	}
+}
+
+func TestSearchGroupsImagesPerSectionInOneCall(t *testing.T) {
+	fake := fakeWithHits(
+		domain.SectionHit{Key: "passwords", Score: 0.03},
+		domain.SectionHit{Key: "actionlog", Score: 0.02},
+		domain.SectionHit{Key: "access", Score: 0.01},
+	)
+
+	got, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, &fakeLLM{}, &fakePasswords{}).
+		SearchSections(context.Background(), "пароль", searchSettings)
+	if err != nil {
+		t.Fatalf("want no error, got %v", err)
+	}
+
+	want := map[string][]string{
+		"passwords": {},
+		"actionlog": {"log_01.png", "log_02.png"},
+		"access":    {"access_01.png"},
+	}
+
+	for _, section := range got {
+		keys := make([]string, 0, len(section.Images))
+		for _, img := range section.Images {
+			keys = append(keys, img.ImageKey)
+		}
+
+		if !slices.Equal(keys, want[section.Key]) {
+			t.Errorf("section %q: images = %q, want %q", section.Key, keys, want[section.Key])
+		}
+	}
+
+	if len(fake.requestedIDs) != 1 || len(fake.requestedIDs[0]) != 3 {
+		t.Errorf("image requests = %v, want one request for three sections", fake.requestedIDs)
 	}
 }
 
@@ -297,7 +332,7 @@ func TestSearchPropagatesErrors(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			fake := fakeWithHits(domain.ScoredKey{Key: "passwords", Score: 0.01639})
+			fake := fakeWithHits(domain.SectionHit{Key: "passwords", Score: 0.01639})
 			tt.setup(fake)
 
 			_, err := usecase.New(fake, &fakeEmbedder{vector: []float32{0.1}}, &fakeLLM{}, &fakePasswords{}).

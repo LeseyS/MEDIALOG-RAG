@@ -122,7 +122,6 @@ services:
       - LLM_TEMPERATURE
       - OPENROUTER_API_KEY
       - OPENROUTER_URL
-      - HELP_CHM_FILE
       - HTTPS_PROXY
     extra_hosts:
       - "host.docker.internal:host-gateway"

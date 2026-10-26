@@ -1,16 +1,18 @@
 package v1
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net"
 	"net/http"
 
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
-	"github.com/LeseyS/MEDIALOG-RAG/pkg/render"
 )
 
 const realIPHeader = "X-Real-IP"
+
+type userKey struct{}
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, into any) bool {
 	err := json.NewDecoder(r.Body).Decode(into)
@@ -20,14 +22,38 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, into any) bool {
 
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {
-		render.JSON(w, dto.ErrorResponse{Error: "request body too large"}, http.StatusRequestEntityTooLarge)
+		writeError(w, http.StatusRequestEntityTooLarge, "request body too large")
 
 		return false
 	}
 
-	render.JSON(w, dto.ErrorResponse{Error: "malformed json"}, http.StatusBadRequest)
+	writeError(w, http.StatusBadRequest, "malformed json")
 
 	return false
+}
+
+func pickTopK(requested, fallback, limit int) (int, bool) {
+	if requested <= 0 {
+		return fallback, true
+	}
+
+	return requested, requested <= limit
+}
+
+func withUser(ctx context.Context, user dto.UserOut) context.Context {
+	return context.WithValue(ctx, userKey{}, user)
+}
+
+func userFrom(r *http.Request) (dto.UserOut, bool) {
+	user, ok := r.Context().Value(userKey{}).(dto.UserOut)
+
+	return user, ok
+}
+
+func userID(r *http.Request) int {
+	user, _ := userFrom(r)
+
+	return user.ID
 }
 
 func clientIP(r *http.Request) string {

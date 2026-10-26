@@ -43,11 +43,6 @@ type TaskSearchOut struct {
 	Reason   string
 }
 
-type TaskSearchRequest struct {
-	Query string `json:"query"`
-	TopK  int    `json:"top_k"`
-}
-
 type TaskSearchResponse struct {
 	QueryID  int            `json:"query_id,omitempty"`
 	Degraded bool           `json:"degraded"`

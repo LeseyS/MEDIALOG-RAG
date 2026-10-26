@@ -1,13 +1,12 @@
-package dto
+package domain
 
-type FeedbackIn struct {
-	QueryID int
-	UserID  int
-	Helpful *bool
-	Comment string
-}
+const (
+	QueryKindSearch = "search"
+	QueryKindAnswer = "answer"
+	QueryKindTasks  = "tasks"
+)
 
-type QueryLogIn struct {
+type QueryLog struct {
 	Kind             string
 	Query            string
 	Sections         int
@@ -21,4 +20,11 @@ type QueryLogIn struct {
 	TookMS           int
 	Answer           string
 	UserID           int
+}
+
+type Feedback struct {
+	QueryID int
+	UserID  int
+	Helpful bool
+	Comment string
 }

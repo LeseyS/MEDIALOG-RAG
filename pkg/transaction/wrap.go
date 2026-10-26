@@ -10,10 +10,6 @@ import (
 )
 
 func Wrap(ctx context.Context, fn func(context.Context) error) error {
-	if IsUnitTest {
-		return fn(ctx)
-	}
-
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("pool.Begin: %w", err)

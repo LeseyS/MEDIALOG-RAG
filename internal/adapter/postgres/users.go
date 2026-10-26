@@ -90,14 +90,6 @@ func (p *Postgres) DeleteSession(ctx context.Context, tokenHash string) error {
 	return nil
 }
 
-func (p *Postgres) DeleteExpiredSessions(ctx context.Context) error {
-	if _, err := transaction.TryExtractTX(ctx).Exec(ctx, `delete from sessions where expires_at <= $1`, time.Now()); err != nil {
-		return fmt.Errorf("delete expired sessions: %w", err)
-	}
-
-	return nil
-}
-
 func (p *Postgres) DeleteUserSessions(ctx context.Context, userID int) error {
 	if _, err := transaction.TryExtractTX(ctx).Exec(ctx, `delete from sessions where user_id = $1`, userID); err != nil {
 		return fmt.Errorf("delete user sessions: %w", err)
@@ -121,7 +113,7 @@ func (p *Postgres) SetUserDisabled(ctx context.Context, email string, disabled b
 	return p.updateUser(ctx, "set user disabled", sql, email, disabled)
 }
 
-func (p *Postgres) Users(ctx context.Context) ([]domain.User, error) {
+func (p *Postgres) ListUsers(ctx context.Context) ([]domain.User, error) {
 	sql := `select id, email, disabled_at is not null, created_at from users order by id`
 
 	rows, err := transaction.TryExtractTX(ctx).Query(ctx, sql)

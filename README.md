@@ -186,7 +186,7 @@ GET /api/v1/images/12087
 
 Ссылку брать из `images[].url`, самостоятельно не собирать. Отдаётся PNG, JPEG или GIF
 с `Cache-Control` на сутки. Несуществующий идентификатор — 404 с телом
-`{"error": "image not found"}`.
+`{"error": "not found"}`.
 
 ## Исходная справка
 
@@ -211,9 +211,12 @@ GET /api/v1/help/coupons_create.htm
 
 | код | когда |
 |---|---|
-| 400 | `empty query`, `malformed json`, `top_k is above the candidate limit`, `invalid image id` |
-| 404 | `image not found` |
-| 500 | `search failed`, `image lookup failed` — база недоступна |
+| 400 | `empty query`, `query too long`, `malformed json`, `top_k is above the candidate limit`, `invalid image id`, `password too short` |
+| 401 | `unauthorized`, `invalid credentials` |
+| 404 | `not found` — картинки, вопроса для оценки; `page not found` — страницы справки |
+| 413 | `request body too large` |
+| 429 | `too many attempts` |
+| 500 | `internal error` — база недоступна; подробности только в логе сервиса |
 
 ## CORS
 

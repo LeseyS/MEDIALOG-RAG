@@ -8,7 +8,7 @@ import (
 )
 
 func TestSearchResponseKeepsOrderAndScores(t *testing.T) {
-	sections := []dto.SearchSectionsOut{
+	sections := []dto.SectionHitOut{
 		{Key: "access", Title: "Разграничение доступа", Score: 0.03279},
 		{Key: "passwords", Title: "Настройка паролей", Score: 0.01613},
 	}
@@ -29,12 +29,12 @@ func TestSearchResponseKeepsOrderAndScores(t *testing.T) {
 }
 
 func TestSearchResponseTurnsImagesIntoLinks(t *testing.T) {
-	sections := []dto.SearchSectionsOut{
+	sections := []dto.SectionHitOut{
 		{
 			Key: "actionlog",
 			Images: []domain.Image{
-				{ID: 17, ImageKey: "log_01.png", StoredPath: "data/images/log_01.png", Caption: "подпись"},
-				{ID: 42, ImageKey: "log_02.png", StoredPath: "data/images/log_02.png"},
+				{ID: 17, ImageKey: "log_01.png", Caption: "подпись"},
+				{ID: 42, ImageKey: "log_02.png"},
 			},
 		},
 	}
@@ -61,7 +61,7 @@ func TestSearchResponseNeverReturnsNilSlices(t *testing.T) {
 		t.Error("sections = nil, want an empty slice so that json renders []")
 	}
 
-	withoutImages := dto.NewSearchResponse([]dto.SearchSectionsOut{{Key: "passwords"}})
+	withoutImages := dto.NewSearchResponse([]dto.SectionHitOut{{Key: "passwords"}})
 
 	if withoutImages.Sections[0].Images == nil {
 		t.Error("images = nil, want an empty slice so that json renders []")

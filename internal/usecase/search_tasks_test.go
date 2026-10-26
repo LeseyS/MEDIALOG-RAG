@@ -14,8 +14,8 @@ import (
 
 var taskSettings = dto.TaskSearchSettingsIn{TopK: 10, MinScore: 0.45, MaxQueryChars: 2000}
 
-func scoredTask(id int, title string, score float64) domain.ScoredPlanfixTask {
-	return domain.ScoredPlanfixTask{
+func scoredTask(id int, title string, score float64) domain.TaskHit {
+	return domain.TaskHit{
 		Task: domain.PlanfixTask{
 			TaskID:    id,
 			URL:       "https://example.planfix.ru/task/" + title,
@@ -31,7 +31,7 @@ func scoredTask(id int, title string, score float64) domain.ScoredPlanfixTask {
 
 func TestSearchTasksReturnsHitsInOrder(t *testing.T) {
 	pg := newFake()
-	pg.planfix.found = []domain.ScoredPlanfixTask{
+	pg.planfix.found = []domain.TaskHit{
 		scoredTask(23573, "sms-code", 0.71),
 		scoredTask(24247, "attach-form", 0.64),
 	}

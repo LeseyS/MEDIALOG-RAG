@@ -33,13 +33,13 @@ type PlanfixTask struct {
 	ProcessedAt    time.Time
 }
 
-type PlanfixSearchParams struct {
+type TaskSearchParams struct {
 	Vector   []float32
 	Limit    int
 	MinScore float64
 }
 
-type ScoredPlanfixTask struct {
+type TaskHit struct {
 	Task  PlanfixTask
 	Score float64
 }

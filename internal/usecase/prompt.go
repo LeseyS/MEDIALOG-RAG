@@ -1,7 +1,6 @@
 package usecase
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -22,7 +21,7 @@ const systemPrompt = `Ты помощник по справке медицинс
 
 Отвечай по-русски, коротко и по делу, шагами, если это инструкция.`
 
-func buildUserPrompt(query string, sections []dto.SearchSectionsOut, contexts []string) string {
+func buildUserPrompt(query string, sections []dto.SectionHitOut, contexts []string) string {
 	var prompt strings.Builder
 
 	prompt.WriteString("Вопрос: ")
@@ -44,13 +43,4 @@ func buildUserPrompt(query string, sections []dto.SearchSectionsOut, contexts []
 	}
 
 	return prompt.String()
-}
-
-func promptSize(sections []dto.SearchSectionsOut, contexts []string) string {
-	total := 0
-	for _, context := range contexts {
-		total += len([]rune(context))
-	}
-
-	return fmt.Sprintf("%d sections, %d chars", len(sections), total)
 }

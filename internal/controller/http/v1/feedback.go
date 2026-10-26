@@ -1,31 +1,28 @@
 package v1
 
 import (
-	"errors"
 	"net/http"
+	"unicode/utf8"
 
-	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
-	"github.com/LeseyS/MEDIALOG-RAG/pkg/render"
 )
 
 const commentMaxRunes = 2000
 
 func (h *Handlers) Feedback(w http.ResponseWriter, r *http.Request) {
 	var request dto.FeedbackRequest
-
 	if !decodeJSON(w, r, &request) {
 		return
 	}
 
 	if request.QueryID <= 0 {
-		render.JSON(w, dto.ErrorResponse{Error: "invalid query id"}, http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "invalid query id")
 
 		return
 	}
 
-	if len([]rune(request.Comment)) > commentMaxRunes {
-		render.JSON(w, dto.ErrorResponse{Error: "comment is too long"}, http.StatusBadRequest)
+	if utf8.RuneCountInString(request.Comment) > commentMaxRunes {
+		writeError(w, http.StatusBadRequest, "comment is too long")
 
 		return
 	}
@@ -37,15 +34,7 @@ func (h *Handlers) Feedback(w http.ResponseWriter, r *http.Request) {
 		Comment: request.Comment,
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			render.JSON(w, dto.ErrorResponse{Error: "query not found"}, http.StatusNotFound)
-
-			return
-		}
-
-		_ = render.Error(r.Context(), err, "v1.Feedback")
-
-		render.JSON(w, dto.ErrorResponse{Error: "feedback failed"}, http.StatusInternalServerError)
+		renderError(w, r, err)
 
 		return
 	}

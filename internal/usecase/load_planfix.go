@@ -2,8 +2,6 @@ package usecase
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
@@ -98,7 +96,7 @@ func changedPlanfixChunks(tasks []domain.PlanfixTask, stored map[int]string, mod
 	var chunks []domain.PlanfixChunk
 
 	for _, task := range tasks {
-		hash := textHash(task.EmbedText)
+		hash := sha256Hex(task.EmbedText)
 		if stored[task.TaskID] == hash {
 			continue
 		}
@@ -124,13 +122,9 @@ func (uc *UseCase) embedPlanfixChunks(ctx context.Context, chunks []domain.Planf
 			texts = append(texts, chunk.Text)
 		}
 
-		vectors, err := uc.embedder.EmbedQueries(ctx, texts)
+		vectors, err := uc.embedder.Embed(ctx, texts)
 		if err != nil {
 			return fmt.Errorf("embed planfix tasks %d-%d: %w", batch[0].TaskID, batch[len(batch)-1].TaskID, err)
-		}
-
-		if len(vectors) != len(batch) {
-			return fmt.Errorf("embedder returned %d vectors for %d planfix tasks", len(vectors), len(batch))
 		}
 
 		for i := range batch {
@@ -139,10 +133,4 @@ func (uc *UseCase) embedPlanfixChunks(ctx context.Context, chunks []domain.Planf
 	}
 
 	return nil
-}
-
-func textHash(text string) string {
-	sum := sha256.Sum256([]byte(text))
-
-	return hex.EncodeToString(sum[:])
 }

@@ -27,27 +27,31 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/transaction"
 )
 
-func Run(ctx context.Context) error {
+type App struct {
+	Config  config.Config
+	UseCase *usecase.UseCase
+	close   func()
+}
+
+func New(ctx context.Context) (*App, error) {
 	cfg, err := config.New()
 	if err != nil {
-		return fmt.Errorf("config.New: %w", err)
+		return nil, fmt.Errorf("config.New: %w", err)
 	}
 
 	stopLogger, err := logger.Init(ctx, cfg.Logger)
 	if err != nil {
-		return fmt.Errorf("logger.Init: %w", err)
+		return nil, fmt.Errorf("logger.Init: %w", err)
 	}
 
-	defer stopLogger()
-
-	pgPool, err := pgpool.New(ctx, cfg.Postgres)
+	pool, err := pgpool.New(ctx, cfg.Postgres)
 	if err != nil {
-		return fmt.Errorf("postgres.New: %w", err)
+		stopLogger()
+
+		return nil, fmt.Errorf("postgres.New: %w", err)
 	}
 
-	defer pgPool.Close()
-
-	transaction.Init(pgPool)
+	transaction.Init(pool)
 
 	uc := usecase.New(
 		postgres.New(),
@@ -56,19 +60,41 @@ func Run(ctx context.Context) error {
 		password.New(cfg.Auth.BcryptCost),
 	)
 
-	if query := strings.Join(os.Args[1:], " "); query != "" {
-		return search(ctx, uc, query, dto.SearchSettingsIn{
-			CandidateLimit: cfg.Search.CandidateLimit,
-			TopK:           cfg.Search.TopK,
-			RRFConstant:    cfg.Search.RRFConstant,
-		})
+	return &App{
+		Config:  cfg,
+		UseCase: uc,
+		close: func() {
+			pool.Close()
+			stopLogger()
+		},
+	}, nil
+}
+
+func (a *App) Close() {
+	a.close()
+}
+
+func Run(ctx context.Context) error {
+	a, err := New(ctx)
+	if err != nil {
+		return err
 	}
 
+	defer a.Close()
+
+	if query := strings.Join(os.Args[1:], " "); query != "" {
+		return a.printSearch(ctx, query)
+	}
+
+	return a.serve(ctx)
+}
+
+func (a *App) serve(ctx context.Context) error {
 	mux := router.New()
 	mux.Handle("/metrics", promhttp.Handler())
-	controller.Router(mux, uc, cfg, metrics.NewHTTPServer())
+	controller.Router(mux, a.UseCase, a.Config, metrics.NewHTTPServer())
 
-	server, err := httpserver.New(ctx, mux, cfg.HTTPServer)
+	server, err := httpserver.New(ctx, mux, a.Config.HTTPServer)
 	if err != nil {
 		return fmt.Errorf("httpserver.New: %w", err)
 	}
@@ -92,8 +118,15 @@ func Run(ctx context.Context) error {
 	return nil
 }
 
-func search(ctx context.Context, uc *usecase.UseCase, query string, settings dto.SearchSettingsIn) error {
-	found, err := uc.SearchSections(ctx, query, settings)
+func (a *App) printSearch(ctx context.Context, query string) error {
+	search := a.Config.Search
+
+	found, err := a.UseCase.SearchSections(ctx, query, dto.SearchSettingsIn{
+		CandidateLimit: search.CandidateLimit,
+		TopK:           search.TopK,
+		RRFConstant:    search.RRFConstant,
+		MaxQueryChars:  search.MaxQueryChars,
+	})
 	if err != nil {
 		return fmt.Errorf("usecase.SearchSections: %w", err)
 	}

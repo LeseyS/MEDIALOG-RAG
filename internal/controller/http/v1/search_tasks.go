@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/rs/zerolog/log"
-
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/render"
@@ -17,19 +15,14 @@ const planfixKeyPrefix = "planfix:"
 func (h *Handlers) SearchTasks(w http.ResponseWriter, r *http.Request) {
 	started := time.Now()
 
-	var request dto.TaskSearchRequest
-
+	var request dto.QueryRequest
 	if !decodeJSON(w, r, &request) {
 		return
 	}
 
-	topK := h.search.TasksTopK
-	if request.TopK > 0 {
-		topK = request.TopK
-	}
-
-	if topK > h.search.CandidateLimit {
-		render.JSON(w, dto.ErrorResponse{Error: "top_k is above the candidate limit"}, http.StatusBadRequest)
+	topK, ok := pickTopK(request.TopK, h.search.TasksTopK, h.search.CandidateLimit)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "top_k is above the candidate limit")
 
 		return
 	}
@@ -40,32 +33,17 @@ func (h *Handlers) SearchTasks(w http.ResponseWriter, r *http.Request) {
 		MaxQueryChars: h.search.MaxQueryChars,
 	})
 	if err != nil {
-		renderSearchError(w, r, err)
+		renderError(w, r, err)
 
 		return
 	}
 
-	h.logTasks(out, time.Since(started))
-
-	response := dto.NewTaskSearchResponse(out)
-	response.QueryID = h.storeTaskQuery(r, request.Query, out, time.Since(started))
-
-	render.JSON(w, response, http.StatusOK)
-}
-
-func (h *Handlers) storeTaskQuery(r *http.Request, query string, out dto.TaskSearchOut, took time.Duration) int {
-	if !h.search.StoreQueries {
-		return 0
-	}
-
 	entry := dto.QueryLogIn{
 		Kind:     domain.QueryKindTasks,
-		Query:    query,
+		Query:    request.Query,
 		Sections: len(out.Tasks),
 		Degraded: out.Degraded,
 		Reason:   out.Reason,
-		TookMS:   int(took.Milliseconds()),
-		UserID:   userID(r),
 	}
 
 	if len(out.Tasks) > 0 {
@@ -73,18 +51,8 @@ func (h *Handlers) storeTaskQuery(r *http.Request, query string, out dto.TaskSea
 		entry.TopScore = out.Tasks[0].Score
 	}
 
-	return h.useCase.RecordQuery(r.Context(), entry)
-}
+	response := dto.NewTaskSearchResponse(out)
+	response.QueryID = h.recordQuery(r, started, entry)
 
-func (h *Handlers) logTasks(out dto.TaskSearchOut, took time.Duration) {
-	event := log.Info().
-		Int("tasks", len(out.Tasks)).
-		Bool("degraded", out.Degraded).
-		Dur("took", took)
-
-	if len(out.Tasks) > 0 {
-		event = event.Int("first", out.Tasks[0].TaskID).Float64("score", out.Tasks[0].Score)
-	}
-
-	event.Msg("tasks")
+	render.JSON(w, response, http.StatusOK)
 }

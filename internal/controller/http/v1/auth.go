@@ -1,19 +1,18 @@
 package v1
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
+	"github.com/LeseyS/MEDIALOG-RAG/pkg/logger"
 	"github.com/LeseyS/MEDIALOG-RAG/pkg/render"
 )
 
 const sessionCookie = "session"
-
-type userKey struct{}
 
 func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 	var request dto.CredentialsRequest
@@ -21,31 +20,31 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	emailKey := "email:" + domain.NormalizeEmail(request.Email)
+	account := "email:" + domain.NormalizeEmail(request.Email)
 
-	if !h.loginsByIP.take("ip:"+clientIP(r)) || !h.loginsByEmail.take(emailKey) {
-		renderTooManyAttempts(w)
+	if !h.ipAttempts.take(clientIP(r)) || !h.accountAttempts.take(account) {
+		renderError(w, r, domain.ErrTooManyAttempts)
 
 		return
 	}
 
 	session, err := h.useCase.Login(r.Context(), dto.CredentialsIn(request), h.authSettings())
 	if err != nil {
-		renderAuthError(w, r, err)
+		renderError(w, r, err)
 
 		return
 	}
 
-	h.loginsByEmail.forget(emailKey)
-	h.setSessionCookie(w, session)
+	h.accountAttempts.forget(account)
+	h.setSessionCookie(w, session.Token, session.ExpiresAt)
 
 	render.JSON(w, dto.UserResponse{Email: session.User.Email}, http.StatusOK)
 }
 
 func (h *Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
-	user, ok := UserFrom(r.Context())
+	user, ok := userFrom(r)
 	if !ok {
-		render.JSON(w, dto.ErrorResponse{Error: domain.ErrUnauthorized.Error()}, http.StatusUnauthorized)
+		renderError(w, r, domain.ErrUnauthorized)
 
 		return
 	}
@@ -55,10 +54,10 @@ func (h *Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	key := "user:" + strconv.Itoa(user.ID)
+	account := "user:" + strconv.Itoa(user.ID)
 
-	if !h.loginsByEmail.take(key) {
-		renderTooManyAttempts(w)
+	if !h.accountAttempts.take(account) {
+		renderError(w, r, domain.ErrTooManyAttempts)
 
 		return
 	}
@@ -69,13 +68,13 @@ func (h *Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		Next:    request.Next,
 	}, h.authSettings())
 	if err != nil {
-		renderAuthError(w, r, err)
+		renderError(w, r, err)
 
 		return
 	}
 
-	h.loginsByEmail.forget(key)
-	h.setSessionCookie(w, session)
+	h.accountAttempts.forget(account)
+	h.setSessionCookie(w, session.Token, session.ExpiresAt)
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -83,7 +82,7 @@ func (h *Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
 func (h *Handlers) Logout(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie(sessionCookie); err == nil {
 		if err := h.useCase.Logout(r.Context(), cookie.Value); err != nil {
-			_ = render.Error(r.Context(), err, "v1.Logout")
+			logger.SetError(r.Context(), err)
 		}
 	}
 
@@ -93,9 +92,9 @@ func (h *Handlers) Logout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) Me(w http.ResponseWriter, r *http.Request) {
-	user, ok := UserFrom(r.Context())
+	user, ok := userFrom(r)
 	if !ok {
-		render.JSON(w, dto.ErrorResponse{Error: domain.ErrUnauthorized.Error()}, http.StatusUnauthorized)
+		renderError(w, r, domain.ErrUnauthorized)
 
 		return
 	}
@@ -107,31 +106,24 @@ func (h *Handlers) Authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie(sessionCookie)
 		if err != nil {
-			render.JSON(w, dto.ErrorResponse{Error: domain.ErrUnauthorized.Error()}, http.StatusUnauthorized)
+			renderError(w, r, domain.ErrUnauthorized)
 
 			return
 		}
 
 		user, err := h.useCase.UserBySession(r.Context(), cookie.Value)
 		if err != nil {
-			if !errors.Is(err, domain.ErrUnauthorized) {
-				_ = render.Error(r.Context(), err, "v1.Authenticate")
+			if errors.Is(err, domain.ErrUnauthorized) {
+				h.clearSessionCookie(w)
 			}
 
-			h.clearSessionCookie(w)
-			render.JSON(w, dto.ErrorResponse{Error: domain.ErrUnauthorized.Error()}, http.StatusUnauthorized)
+			renderError(w, r, err)
 
 			return
 		}
 
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey{}, user)))
+		next.ServeHTTP(w, r.WithContext(withUser(r.Context(), user)))
 	})
-}
-
-func UserFrom(ctx context.Context) (dto.UserOut, bool) {
-	user, ok := ctx.Value(userKey{}).(dto.UserOut)
-
-	return user, ok
 }
 
 func (h *Handlers) authSettings() dto.AuthSettingsIn {
@@ -141,12 +133,12 @@ func (h *Handlers) authSettings() dto.AuthSettingsIn {
 	}
 }
 
-func (h *Handlers) setSessionCookie(w http.ResponseWriter, session dto.SessionOut) {
+func (h *Handlers) setSessionCookie(w http.ResponseWriter, token string, expires time.Time) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookie,
-		Value:    session.Token,
+		Value:    token,
 		Path:     "/",
-		Expires:  session.ExpiresAt,
+		Expires:  expires,
 		HttpOnly: true,
 		Secure:   h.auth.CookieSecure,
 		SameSite: http.SameSiteLaxMode,
@@ -156,30 +148,10 @@ func (h *Handlers) setSessionCookie(w http.ResponseWriter, session dto.SessionOu
 func (h *Handlers) clearSessionCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookie,
-		Value:    "",
 		Path:     "/",
 		MaxAge:   -1,
 		HttpOnly: true,
 		Secure:   h.auth.CookieSecure,
 		SameSite: http.SameSiteLaxMode,
 	})
-}
-
-func renderTooManyAttempts(w http.ResponseWriter) {
-	render.JSON(w, dto.ErrorResponse{Error: domain.ErrTooManyAttempts.Error()}, http.StatusTooManyRequests)
-}
-
-func renderAuthError(w http.ResponseWriter, r *http.Request, err error) {
-	switch {
-	case errors.Is(err, domain.ErrPasswordTooShort):
-		render.JSON(w, dto.ErrorResponse{Error: domain.ErrPasswordTooShort.Error()}, http.StatusBadRequest)
-	case errors.Is(err, domain.ErrPasswordTooLong):
-		render.JSON(w, dto.ErrorResponse{Error: domain.ErrPasswordTooLong.Error()}, http.StatusBadRequest)
-	case errors.Is(err, domain.ErrInvalidCredentials):
-		render.JSON(w, dto.ErrorResponse{Error: domain.ErrInvalidCredentials.Error()}, http.StatusUnauthorized)
-	default:
-		_ = render.Error(r.Context(), err, "v1.Auth")
-
-		render.JSON(w, dto.ErrorResponse{Error: "auth failed"}, http.StatusInternalServerError)
-	}
 }

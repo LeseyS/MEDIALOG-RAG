@@ -21,7 +21,7 @@ type SearchSettingsIn struct {
 	MaxQueryChars   int
 }
 
-type SearchSectionsOut struct {
+type SectionHitOut struct {
 	SectionID    int
 	ChunkOrdinal int
 	Key          string
@@ -30,12 +30,11 @@ type SearchSectionsOut struct {
 	Markdown     string
 	SourcePath   string
 	ChmLink      string
-	Version      string
 	Images       []domain.Image
 	Score        float64
 }
 
-type SearchRequest struct {
+type QueryRequest struct {
 	Query string `json:"query"`
 	TopK  int    `json:"top_k"`
 }
@@ -64,7 +63,17 @@ type ImageResponse struct {
 	Icon    bool   `json:"icon"`
 }
 
-func NewSearchResponse(sections []SearchSectionsOut) SearchResponse {
+type ImageOut struct {
+	ID       int
+	ImageKey string
+	Caption  string
+}
+
+func NewSearchResponse(sections []SectionHitOut) SearchResponse {
+	return SearchResponse{Sections: newSectionsResponse(sections)}
+}
+
+func newSectionsResponse(sections []SectionHitOut) []SectionResponse {
 	out := make([]SectionResponse, 0, len(sections))
 
 	for _, section := range sections {
@@ -80,7 +89,7 @@ func NewSearchResponse(sections []SearchSectionsOut) SearchResponse {
 		})
 	}
 
-	return SearchResponse{Sections: out}
+	return out
 }
 
 func newImagesResponse(images []domain.Image) []ImageResponse {

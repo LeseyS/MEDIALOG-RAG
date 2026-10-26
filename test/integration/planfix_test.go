@@ -48,7 +48,7 @@ func (s *Suite) TestRuntimeRoleSearchesPlanfixTasks() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			found, err := s.repo.SearchPlanfixTasks(context.Background(), domain.PlanfixSearchParams{
+			found, err := s.repo.SearchPlanfixTasks(context.Background(), domain.TaskSearchParams{
 				Vector:   vector,
 				Limit:    tt.limit,
 				MinScore: tt.minScore,

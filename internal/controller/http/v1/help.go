@@ -4,9 +4,6 @@ import (
 	"net/http"
 	"path"
 	"strings"
-
-	"github.com/LeseyS/MEDIALOG-RAG/internal/dto"
-	"github.com/LeseyS/MEDIALOG-RAG/pkg/render"
 )
 
 const (
@@ -18,7 +15,7 @@ const (
 func (h *Handlers) HelpPage(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimPrefix(r.URL.Path, helpPrefix)
 	if name == "" || strings.HasSuffix(name, "/") {
-		render.JSON(w, dto.ErrorResponse{Error: "page not found"}, http.StatusNotFound)
+		writeError(w, http.StatusNotFound, "page not found")
 
 		return
 	}

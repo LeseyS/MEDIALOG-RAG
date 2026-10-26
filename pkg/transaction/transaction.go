@@ -10,10 +10,7 @@ import (
 )
 
 //nolint:gochecknoglobals
-var (
-	pool       *pgxpool.Pool
-	IsUnitTest bool
-)
+var pool *pgxpool.Pool
 
 type ctxKey struct{}
 

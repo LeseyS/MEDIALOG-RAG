@@ -6,7 +6,7 @@ import (
 	"github.com/LeseyS/MEDIALOG-RAG/internal/domain"
 )
 
-func keysOf(hits []domain.ScoredKey) []string {
+func keysOf(hits []domain.SectionHit) []string {
 	out := make([]string, 0, len(hits))
 	for _, hit := range hits {
 		out = append(out, hit.Key)
@@ -16,7 +16,7 @@ func keysOf(hits []domain.ScoredKey) []string {
 }
 
 func TestFuseByRankRewardsSectionsFoundBySeveralQueries(t *testing.T) {
-	lists := [][]domain.ScoredKey{
+	lists := [][]domain.SectionHit{
 		{{Key: "access"}, {Key: "passwords"}, {Key: "actionlog"}},
 		{{Key: "passwords"}, {Key: "roles"}, {Key: "access"}},
 	}
@@ -33,7 +33,7 @@ func TestFuseByRankRewardsSectionsFoundBySeveralQueries(t *testing.T) {
 }
 
 func TestFuseByRankKeepsTheOrdinalOfTheBestRank(t *testing.T) {
-	lists := [][]domain.ScoredKey{
+	lists := [][]domain.SectionHit{
 		{{Key: "other"}, {Key: "passwords", ChunkOrdinal: 9}},
 		{{Key: "passwords", ChunkOrdinal: 3}},
 	}
@@ -46,7 +46,7 @@ func TestFuseByRankKeepsTheOrdinalOfTheBestRank(t *testing.T) {
 }
 
 func TestFuseByRankLimitsAndStaysDeterministic(t *testing.T) {
-	lists := [][]domain.ScoredKey{
+	lists := [][]domain.SectionHit{
 		{{Key: "b"}, {Key: "a"}, {Key: "c"}},
 		{{Key: "c"}, {Key: "a"}, {Key: "b"}},
 	}
@@ -68,7 +68,7 @@ func TestFuseByRankLimitsAndStaysDeterministic(t *testing.T) {
 }
 
 func TestFuseByRankPrefersOneFirstPlaceOverTwoSeconds(t *testing.T) {
-	lists := [][]domain.ScoredKey{
+	lists := [][]domain.SectionHit{
 		{{Key: "first"}, {Key: "middle"}, {Key: "last"}},
 		{{Key: "last"}, {Key: "middle"}, {Key: "first"}},
 	}
@@ -81,7 +81,7 @@ func TestFuseByRankPrefersOneFirstPlaceOverTwoSeconds(t *testing.T) {
 }
 
 func TestFuseByRankGivesTheOriginalQueryMoreWeight(t *testing.T) {
-	lists := [][]domain.ScoredKey{
+	lists := [][]domain.SectionHit{
 		{{Key: "original"}, {Key: "shared"}},
 		{{Key: "shared"}, {Key: "rewritten"}},
 		{{Key: "shared"}, {Key: "rewritten"}},
@@ -99,7 +99,7 @@ func TestFuseByRankGivesTheOriginalQueryMoreWeight(t *testing.T) {
 }
 
 func TestFuseByRankRejectsBadSettings(t *testing.T) {
-	lists := [][]domain.ScoredKey{{{Key: "a"}}}
+	lists := [][]domain.SectionHit{{{Key: "a"}}}
 
 	if got := domain.FuseByRank(lists, nil, 0, 5); got != nil {
 		t.Errorf("fused = %v, want nothing without an rrf constant", got)

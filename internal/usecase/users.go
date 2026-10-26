@@ -79,15 +79,15 @@ func (uc *UseCase) SetUserDisabled(ctx context.Context, email string, disabled b
 	return nil
 }
 
-func (uc *UseCase) Users(ctx context.Context) ([]dto.UserListOut, error) {
-	users, err := uc.postgres.Users(ctx)
+func (uc *UseCase) ListUsers(ctx context.Context) ([]dto.UserOut, error) {
+	users, err := uc.postgres.ListUsers(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("postgres.Users: %w", err)
+		return nil, fmt.Errorf("postgres.ListUsers: %w", err)
 	}
 
-	out := make([]dto.UserListOut, 0, len(users))
+	out := make([]dto.UserOut, 0, len(users))
 	for _, user := range users {
-		out = append(out, dto.UserListOut{Email: user.Email, Disabled: user.Disabled, CreatedAt: user.CreatedAt})
+		out = append(out, dto.UserOut{ID: user.ID, Email: user.Email, Disabled: user.Disabled, CreatedAt: user.CreatedAt})
 	}
 
 	return out, nil

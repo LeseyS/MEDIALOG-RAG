@@ -23,15 +23,11 @@ type IssuedPasswordOut struct {
 	Password string
 }
 
-type UserListOut struct {
+type UserOut struct {
+	ID        int
 	Email     string
 	Disabled  bool
 	CreatedAt time.Time
-}
-
-type UserOut struct {
-	ID    int
-	Email string
 }
 
 type SessionOut struct {

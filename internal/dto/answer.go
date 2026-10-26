@@ -2,7 +2,6 @@ package dto
 
 type AnswerSettingsIn struct {
 	Search       SearchSettingsIn
-	MaxSections  int
 	ContextChars int
 	LLMEnabled   bool
 }
@@ -12,14 +11,9 @@ type AnswerOut struct {
 	Model            string
 	Degraded         bool
 	Reason           string
-	Sections         []SearchSectionsOut
+	Sections         []SectionHitOut
 	PromptTokens     int
 	CompletionTokens int
-}
-
-type AnswerRequest struct {
-	Query string `json:"query"`
-	TopK  int    `json:"top_k"`
 }
 
 type AnswerResponse struct {
@@ -43,7 +37,7 @@ func NewAnswerResponse(answer AnswerOut) AnswerResponse {
 		Model:    answer.Model,
 		Degraded: answer.Degraded,
 		Reason:   answer.Reason,
-		Sections: NewSearchResponse(answer.Sections).Sections,
+		Sections: newSectionsResponse(answer.Sections),
 	}
 
 	if answer.PromptTokens > 0 || answer.CompletionTokens > 0 {
@@ -54,10 +48,4 @@ func NewAnswerResponse(answer AnswerOut) AnswerResponse {
 	}
 
 	return response
-}
-
-type FeedbackRequest struct {
-	QueryID int    `json:"query_id"`
-	Helpful *bool  `json:"helpful"`
-	Comment string `json:"comment"`
 }

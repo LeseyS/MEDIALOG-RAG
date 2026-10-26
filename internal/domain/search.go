@@ -2,14 +2,28 @@ package domain
 
 import "sort"
 
-func FuseByRank(lists [][]ScoredKey, weights []float64, rrfConstant float64, topK int) []ScoredKey {
+type SectionSearchParams struct {
+	Vector         []float32
+	Query          string
+	CandidateLimit int
+	TopK           int
+	RRFConstant    float64
+}
+
+type SectionHit struct {
+	Key          string
+	Score        float64
+	ChunkOrdinal int
+}
+
+func FuseByRank(lists [][]SectionHit, weights []float64, rrfConstant float64, topK int) []SectionHit {
 	if rrfConstant <= 0 || topK <= 0 {
 		return nil
 	}
 
 	scores := make(map[string]float64)
-	ordinals := make(map[string]int)
 	bestRank := make(map[string]int)
+	ordinals := make(map[string]int)
 
 	for i, list := range lists {
 		weight := 1.0
@@ -21,16 +35,16 @@ func FuseByRank(lists [][]ScoredKey, weights []float64, rrfConstant float64, top
 			rank := j + 1
 			scores[hit.Key] += weight / (rrfConstant + float64(rank))
 
-			if current, seen := bestRank[hit.Key]; !seen || rank < current {
+			if best, seen := bestRank[hit.Key]; !seen || rank < best {
 				bestRank[hit.Key] = rank
 				ordinals[hit.Key] = hit.ChunkOrdinal
 			}
 		}
 	}
 
-	fused := make([]ScoredKey, 0, len(scores))
+	fused := make([]SectionHit, 0, len(scores))
 	for key, score := range scores {
-		fused = append(fused, ScoredKey{Key: key, Score: score, ChunkOrdinal: ordinals[key]})
+		fused = append(fused, SectionHit{Key: key, Score: score, ChunkOrdinal: ordinals[key]})
 	}
 
 	sort.Slice(fused, func(i, j int) bool {
